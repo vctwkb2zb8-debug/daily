@@ -7,16 +7,20 @@ Dies ist eine **Kopie** von Lars' eigener Tages-App (Ordner `tages-app`, Repo `v
 Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Start-Rundgang beim ersten Öffnen
 - nur noch Funktionen, die für alle passen
-- Persönliches von Lars raus: Garmin/Body, Spotify, Mail-Code, Gym-Plan-Import, Abruf aus `garmin-sync` (`AUTO_ORDNER`), `familie/`
+- Persönliches von Lars raus (siehe „Stand v2“)
 
-Bis dahin darf das alles noch im Code stehen (so mit Lars abgesprochen).
+## Stand v2: was schon raus ist
+- Affirmationen-Text (lag nie im Code, startet leer), Gym-Plan (Start: nur „Dehnen“ in Training A/B), `GYMPLAN1`-Import
+- Mail-Code (`TAGESAPP1`) und „Automatisch laden“ aus dem privaten Repo `garmin-sync` samt GitHub-Schlüssel-Feld
+- Habit-Vorlage ohne „Schiene“ und „Medikamente“; `PLAN.md`, `APP-CODE.md`, `familie/`
+- Was bleibt: Reiter, Spotify-/Google-Tasten (öffnen nur die Apps), und die **Anzeige-Seite** für Kalender, Wetter, Körperdaten und Strava (liest `mail-daten`, ist ohne Quelle leer). Dort sollen später die Verbindungen mit den eigenen Konten der Freunde andocken (Spotify und Google zuerst, weil ohne Server möglich).
 
 ## Unterschiede zum Original
 - Name **Daily**: `manifest.json`, `<title>` in `index.html`
 - Cache-Name **`daily-vN`** in `service-worker.js` (`LAGER`), bewusst **nicht** `tages-app-…`: Auf derselben Adresse (`vctwkb2zb8-debug.github.io`) räumt der Service Worker sonst die Lager der anderen App weg
 - `APP_VERSION` in `app.js` muss mit `LAGER` übereinstimmen (beide bei jeder Änderung erhöhen), Zählung beginnt neu bei **v1**
 - Backup-Dateien heißen `daily-backup-….json`, Kennung `app: "daily"`, sie passen nicht zu Backups der Tages-App
-- Achtung: Der Handy-Speicher (localStorage) gilt pro Adresse. Auf Lars' eigenem Handy dieselben Schlüssel wie die Tages-App, also dort **nicht** öffnen (Daten würden sich mischen). Zum Testen nur `http://localhost:8000`.
+- Achtung: Der Handy-Speicher (localStorage) gilt pro Adresse. Auf Lars' eigenem Handy dieselben Schlüssel wie die Tages-App, also dort **nicht** öffnen (Daten würden sich mischen). Zum Testen nur `http://localhost:8001` (nicht 8000, das nutzt die Tages-App).
 
 ## Regeln (wie im Original)
 - Reines HTML, CSS, JavaScript. Kein Framework, kein Build-Schritt, keine Pakete, keine CDNs.
@@ -24,7 +28,7 @@ Bis dahin darf das alles noch im Code stehen (so mit Lars abgesprochen).
 - Der Code ist **öffentlich**: niemals persönliche Inhalte, Testdaten aus echten Daten, Schlüssel oder Import-Codes ins Repo.
 - Datum als lokales `JJJJ-MM-TT`. Kommentare und Commit-Nachrichten auf Deutsch, kurz und klar.
 - Commits als `343493141+vctwkb2zb8-debug@users.noreply.github.com` (private Mailadresse nicht veröffentlichen).
-- Testen: `.claude/launch.json` startet `python -m http.server 8000`, Tab immer auf `http://localhost:8000`.
+- Testen: `.claude/launch.json` startet `python -m http.server 8000`, Tab immer auf `http://localhost:8001`.
 - Neue Programm-Datei: in `service-worker.js` (`DATEIEN`) und in die Liste im „App aktualisieren“-Knopf eintragen.
 
 ## Lernmodus
