@@ -81,9 +81,9 @@
 
     <!-- Bearbeiten: Habits hinzufügen, umbenennen, entfernen -->
     <button id="habits-bearbeiten-knopf" class="nebenknopf bearbeiten-knopf">Habits bearbeiten</button>
-    <form id="habit-neu" class="versteckt">
-      <input id="habit-neu-name" placeholder="Neues Habit, z. B. Wasser trinken" required>
-      <button type="submit">Hinzufügen</button>
+    <form id="habit-neu" class="neu-form versteckt">
+      <input id="habit-neu-name" placeholder="Neues Habit, z. B. Wasser trinken" autocomplete="off">
+      <button type="submit" class="plus-knopf" aria-label="Hinzufügen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
 
     <!-- Verlauf: Tabelle der letzten 14 Tage und Stimmungskurve (füllt app.js) -->
@@ -97,8 +97,8 @@
   <section id="todos">
     <h2>To-dos</h2>
     <form id="todo-neu" class="neu-form">
-      <input id="todo-neu-text" placeholder="Neue Aufgabe" autocomplete="off" required>
-      <button type="submit">Hinzufügen</button>
+      <input id="todo-neu-text" placeholder="Neue Aufgabe" autocomplete="off">
+      <button type="submit" class="plus-knopf" aria-label="Hinzufügen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
     <div id="todo-start" class="start-karte versteckt">
       <h3>Noch keine To-dos</h3>
@@ -302,8 +302,8 @@
       <p class="hinweis">Leer lassen heißt: kein Ziel.</p>
       <div id="einstellungen-sportziele"></div>
       <form id="sportart-neu" class="neu-form">
-        <input id="sportart-neu-name" placeholder="Sportart hinzufügen, z. B. Yoga" required>
-        <button type="submit">Hinzufügen</button>
+        <input id="sportart-neu-name" placeholder="Sportart hinzufügen, z. B. Yoga" autocomplete="off">
+        <button type="submit" class="plus-knopf" aria-label="Hinzufügen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </form>
 
       <h3>Mindest-Habits</h3>

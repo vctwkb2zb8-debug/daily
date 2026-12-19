@@ -23,7 +23,7 @@ function ue(id, name, art, stufe) {
   return { id: id, name: name, art: art || "kg", stufe: stufe };
 }
 
-const DEHNEN = ue("dehnen", "Dehnen", "nur abhaken", 1);
+const DEHNEN = ue("dehnen", "Mobility", "nur abhaken", 1);   // die id bleibt "dehnen" (daran hängt das Habit)
 
 // Eine Vorlage hat eine Liste „einheiten“ (z. B. Oberkörper und Unterkörper).
 // Jede Einheit hat:
@@ -160,9 +160,9 @@ function baueBeispielplan(antworten) {
     let uebungen = einheit.uebungen;
     if (antworten.schwerpunkt === "ober") uebungen = uebungen.concat(einheit.mehrOber);
     if (antworten.schwerpunkt === "beine") uebungen = uebungen.concat(einheit.mehrBeine);
-    // Dehnen soll immer ganz am Ende stehen
+    // Mobility (id "dehnen") soll immer ganz am Ende stehen
     const gefiltert = uebungen.filter(function (u) { return u.id !== "dehnen" && u.stufe <= ziel.maxStufe; });
-    gefiltert.push(gymUebung("dehnen", "Dehnen", "nur abhaken"));
+    gefiltert.push(gymUebung("dehnen", "Mobility", "nur abhaken"));
     plan["ABC"[nr]] = {
       name: einheit.name,
       untertitel: "",

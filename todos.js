@@ -44,6 +44,9 @@ function todosAnzeigeReihenfolge(liste) {
     .concat(liste.filter(function (t) { return t.erledigt; }));
 }
 
+let neuesTodo = null;   // id des gerade hinzugefügten To-dos: es gleitet herein
+let abhakUhr = null;    // nach dem Abhaken kurz warten: erst Haken und Linie, dann rutscht die Zeile nach unten
+
 function zeigeTodos() {
   const liste = document.getElementById("todo-liste");
 
@@ -66,13 +69,13 @@ function zeigeTodos() {
     if (todo.erledigt) knopf.classList.add("erledigt");
     const kaestchen = document.createElement("span");
     kaestchen.className = "kaestchen";
-    if (todo.erledigt) kaestchen.append(symbol("haken"));
+    kaestchen.append(symbol("haken"));   // immer da; CSS zeichnet ihn erst bei „erledigt“
     const text = document.createElement("span");
     text.className = "todo-text";
     text.textContent = todo.text;
     knopf.append(kaestchen, text);
     knopf.addEventListener("click", function () {
-      schalteTodo(todo.id);
+      schalteTodo(todo.id, knopf);
     });
 
     // ▲ ▼ ✎ ✕ (nur im Bearbeiten-Modus sichtbar). Verschieben geht nur unter Gleichen:
@@ -116,25 +119,53 @@ function zeigeTodos() {
     if (Math.abs(unterschied) < 1) continue;
     zeile.animate(
       [{ transform: "translateY(" + unterschied + "px)" }, { transform: "none" }],
-      { duration: wenigBewegung ? 160 : 380, easing: WECHSEL_KURVE }
+      { duration: wenigBewegung.matches ? 160 : ZEIT + 50, easing: WECHSEL_KURVE }
     );
+  }
+
+  // Das neue To-do wächst unter dem Eingabefeld hervor (die Zeilen darunter machen mit Platz, siehe oben)
+  if (neuesTodo) {
+    const neu = liste.querySelector('li[data-id="' + neuesTodo + '"]');
+    neuesTodo = null;
+    if (neu) {
+      neu.animate(
+        wenigBewegung.matches
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [{ opacity: 0, transform: "translateY(-18px) scale(0.97)" }, { opacity: 1, transform: "none" }],
+        { duration: wenigBewegung.matches ? 160 : ZEIT_LANG - 50, easing: WECHSEL_KURVE }
+      );
+    }
   }
 }
 
 function fuegeTodoHinzu(text) {
   const liste = ladeTodos();
-  liste.push({ id: "t" + Date.now(), text: text, erledigt: false });
+  const neu = { id: "t" + Date.now(), text: text, erledigt: false };
+  liste.push(neu);
   speichereTodos(liste);
+  neuesTodo = neu.id;
   zeigeTodos();
 }
 
-function schalteTodo(id) {
+// Abhaken. Die Zeile wird an Ort und Stelle umgeschaltet, dann sieht man zuerst Füllung, Haken
+// und Linie sanft laufen (das macht style.css). Erst kurz danach sortiert sich die Liste neu und
+// die Zeile rutscht nach unten. Wer währenddessen weitertippt, wird nicht ausgebremst:
+// jeder Tipp zählt sofort, nur das Neusortieren wartet auf die letzte Ruhe.
+function schalteTodo(id, knopf) {
   const liste = ladeTodos();
   const todo = liste.find(function (t) { return t.id === id; });
   if (!todo) return;
   todo.erledigt = !todo.erledigt;
   speichereTodos(liste);
-  zeigeTodos();
+
+  knopf.classList.toggle("erledigt", todo.erledigt);
+  if (!wenigBewegung.matches) {
+    knopf.querySelector(".kaestchen").animate(
+      [{ transform: "scale(0.84)" }, { transform: "scale(1)" }],
+      { duration: ZEIT + 70, easing: WECHSEL_KURVE });
+  }
+  clearTimeout(abhakUhr);
+  abhakUhr = setTimeout(zeigeTodos, wenigBewegung.matches ? 100 : ZEIT + 70);
 }
 
 // Tauscht ein To-do mit seinem Nachbarn in der Anzeige (ziel = Platz in der Anzeigeliste)
@@ -171,11 +202,13 @@ function entferneTodo(id) {
   if (stelle === -1) return;
   const todo = liste[stelle];
   speichereTodos(liste.filter(function (t) { return t.id !== id; }));
-  zeigeTodos();
+  // Erst weich ausblenden, dann die Liste neu aufbauen (die Zeilen darunter rücken gleitend nach)
+  weichAusblenden([document.querySelector('#todo-liste li[data-id="' + id + '"]')]).then(zeigeTodos);
   zeigeRueckgaengig("„" + todo.text + "“ entfernt", function () {
     const neu = ladeTodos().slice();
     neu.splice(stelle, 0, todo);   // wieder an die alte Stelle
     speichereTodos(neu);
+    neuesTodo = todo.id;
     zeigeTodos();
   });
 }
@@ -186,7 +219,10 @@ function raeumeErledigteAuf() {
   const anzahl = vorher.filter(function (t) { return t.erledigt; }).length;
   if (anzahl === 0) return;
   speichereTodos(vorher.filter(function (t) { return !t.erledigt; }));
-  zeigeTodos();
+  const erledigteZeilen = Array.from(document.querySelectorAll("#todo-liste li")).filter(function (zeile) {
+    return zeile.querySelector(".erledigt");
+  });
+  weichAusblenden(erledigteZeilen).then(zeigeTodos);
   zeigeRueckgaengig(anzahl + (anzahl === 1 ? " erledigtes To-do entfernt" : " erledigte To-dos entfernt"), function () {
     speichereTodos(vorher);
     zeigeTodos();

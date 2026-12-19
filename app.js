@@ -166,6 +166,8 @@ function setzeHabit(datum, id, zustand) {
   speichern("habits-tage", alleTage);
 }
 
+let habitUhr = null;   // wartet kurz nach dem Abhaken, damit die Animation zu Ende laufen kann
+
 // Baut die Habit-Liste für den gewählten Tag neu auf
 function zeigeHabits() {
   const tag = habitTag(gewaehlterTag);
@@ -182,10 +184,13 @@ function zeigeHabits() {
     if (zustand === "x") knopf.classList.add("erledigt");
     if (zustand === "/") knopf.classList.add("teilweise");
 
+    // Haken und ½ sind immer da; style.css blendet je nach Zustand das Richtige weich ein
     const kaestchen = document.createElement("span");
     kaestchen.className = "kaestchen";
-    if (zustand === "x") kaestchen.append(symbol("haken"));
-    if (zustand === "/") kaestchen.textContent = "½";
+    const halb = document.createElement("span");
+    halb.className = "halb";
+    halb.textContent = "½";
+    kaestchen.append(symbol("haken"), halb);
 
     knopf.append(kaestchen, habit.name);
     // Herz = Mindest-Habit (Einstellungen → Startseite); gefüllt, sobald erledigt
@@ -197,10 +202,21 @@ function zeigeHabits() {
       knopf.append(herz);
     }
     knopf.addEventListener("click", function () {
-      // leer → x → / → leer
-      const naechster = { "": "x", "x": "/", "/": "" }[zustand];
+      // leer → x → / → leer. Der Stand wird frisch gelesen (nicht der beim Zeichnen), damit
+      // schnelles Mehrfachtippen nicht ins Leere läuft.
+      const aktuell = habitTag(gewaehlterTag)[habit.id] || "";
+      const naechster = { "": "x", "x": "/", "/": "" }[aktuell];
       setzeHabit(gewaehlterTag, habit.id, naechster);
-      zeigeHabits();
+      // Sofort an Ort und Stelle umschalten: Füllung, Haken und ½ laufen sanft (style.css).
+      knopf.classList.toggle("erledigt", naechster === "x");
+      knopf.classList.toggle("teilweise", naechster === "/");
+      if (!wenigBewegung.matches) {
+        kaestchen.animate([{ transform: "scale(0.84)" }, { transform: "scale(1)" }],
+          { duration: ZEIT + 70, easing: WECHSEL_KURVE });
+      }
+      // Erst danach den Rest (Herz, Zähler, Verlauf) neu aufbauen
+      clearTimeout(habitUhr);
+      habitUhr = setTimeout(zeigeHabits, wenigBewegung.matches ? 100 : ZEIT + 70);
     });
 
     // Knöpfe hoch, runter, Stift und Kreuz (nur sichtbar im Bearbeiten-Modus)
@@ -269,7 +285,16 @@ function verschiebeHabit(id, richtung) {
 
 function fuegeHabitHinzu(name) {
   const habits = ladeHabits();
-  habits.push({ id: habitIdFuerName(name, habits), name: name });
+  const gleich = function (n) { return n.trim().toLowerCase() === name.toLowerCase(); };
+  const fest = HABIT_FESTE_IDS[name.toLowerCase()];
+  const vorhanden = habits.find(function (h) { return gleich(h.name) || (fest && h.id === fest); });
+  if (vorhanden) {   // gibt es schon (auch unter einem anderen Namen für dasselbe)
+    zeigeLeiste("„" + vorhanden.name + "“ gibt es schon", null, 2500);
+    return;
+  }
+  const id = habitIdFuerName(name, habits);
+  // Dehnen, Dehnen/Haltung und Mobility sind dasselbe: es heißt überall Mobility
+  habits.push({ id: id, name: id === "dehnen" ? "Mobility" : name });
   speichern("checkliste-punkte", habits);
   zeigeHabits();
 }
@@ -320,6 +345,7 @@ document.getElementById("habit-start-knopf").addEventListener("click", function 
 document.getElementById("habit-neu").addEventListener("submit", function (ereignis) {
   ereignis.preventDefault(); // sonst lädt der Browser die Seite neu
   const eingabe = document.getElementById("habit-neu-name");
+  if (eingabe.value.trim() === "") return;   // leer: nichts tun (der Cursor springt ins Feld, siehe bewegung.js)
   fuegeHabitHinzu(eingabe.value.trim());
   eingabe.value = "";
 });
@@ -700,7 +726,7 @@ zeigeAffirmationen();
 // Ein leerer Name heißt „Training A“ usw. Einheiten, die der Split gerade nicht nutzt,
 // bleiben gespeichert (falls man später wieder von 2 auf 3 wechselt).
 // "einheit" ist die Gewichtsart: "kg", "kg je Hand", "kg Scheiben gesamt", "nur Wdh." oder
-// "nur abhaken" (z. B. Dehnen: kein Gewicht, nur ein Haken pro Training).
+// "nur abhaken" (z. B. Mobility: kein Gewicht, nur ein Haken pro Training).
 //
 // Das TRAINING liegt unter "gym", ein Eintrag pro Tag:
 //   { "2026-10-26": { einheit: "A", saetze: { beinpresse: [{ kg: 69, wdh: 10 }, { kg: 69, wdh: 10 }] },
@@ -1069,7 +1095,7 @@ function speichereHaken(uebungId, wert) {
   gym[gewaehlterTag] = tag;
   speichern("gym", gym);
 
-  // Dehnen gemacht → auch das Habit „Dehnen/Haltung“ abhaken (nur wenn dort noch nichts steht)
+  // Mobility gemacht → auch das Habit „Mobility“ abhaken (nur wenn dort noch nichts steht)
   if (wert && uebungId === "dehnen" && !habitTag(gewaehlterTag)["dehnen"]) {
     setzeHabit(gewaehlterTag, "dehnen", "x");
     zeigeHabits();
@@ -2088,7 +2114,8 @@ document.getElementById("sportart-neu").addEventListener("submit", function (ere
   if (!name) return;
   const habits = ladeHabits();
   const gleich = function (n) { return n.trim().toLowerCase() === name.toLowerCase(); };
-  if (alleSportarten().some(function (s) { return gleich(s.name); }) || gleich("Gym")) {
+  const fest = HABIT_FESTE_IDS[name.toLowerCase()];
+  if (alleSportarten().some(function (s) { return gleich(s.name) || s.id === fest; }) || gleich("Gym") || fest === "krafttraining") {
     zeigeLeiste("„" + name + "“ gibt es schon", null, 2500);
     return;
   }
@@ -3219,7 +3246,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v13";
+const APP_VERSION = "v14";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
