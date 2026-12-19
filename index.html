@@ -34,14 +34,6 @@
     </div>
     <p id="heute-datum"></p>
 
-    <!-- App-Code aus der Morgen-/Abend-Mail übernehmen (bleibt nur auf diesem Gerät) -->
-    <button id="mailcode-knopf" class="nebenknopf plus-knopf">Aus Mail einfügen</button>
-    <p id="mailcode-meldung" class="hinweis"></p>
-    <div id="mailcode-feld" class="versteckt">
-      <p class="hinweis">Kopiere den App-Code aus der Mail (beginnt mit TAGESAPP1.) und füge ihn hier ein:</p>
-      <textarea id="mailcode-text" rows="3"></textarea>
-      <button id="mailcode-uebernehmen">Übernehmen</button>
-    </div>
     <!-- Die Kästen füllt app.js automatisch -->
     <div id="heute-kaesten"></div>
 
@@ -155,13 +147,10 @@
   </section>
 
 
-  <!-- Body: Körperdaten von der Garmin-Uhr mit Verlauf (füllt app.js aus der automatisch geholten Datei) -->
+  <!-- Body: Körperdaten von der Garmin-Uhr mit Verlauf (Daten kommen später über Verbindungen) -->
   <section id="body">
     <div class="kopfzeile">
       <h2>Body</h2>
-      <button id="body-aktualisieren" class="symbolknopf" title="Jetzt aktualisieren" aria-label="Jetzt aktualisieren">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.55 8.41A8 8 0 1 1 12 5h1.2M10.2 2l3 3-3 3"/></svg>
-      </button>
     </div>
     <p id="body-stand" class="hinweis"></p>
     <div class="lade-huelle"><div id="body-inhalt"></div></div>
@@ -289,7 +278,7 @@
         <span>Wecker</span>
         <input id="einstellungen-wecker" type="time">
       </label>
-      <p class="hinweis">Daraus kommt die Licht-aus-Zeit. Die Abend-Mail kann sie für morgen überschreiben.</p>
+      <p class="hinweis">Daraus kommt die Licht-aus-Zeit.</p>
 
       <h3>Sportziele pro Woche</h3>
       <label class="einstellung-zeile">
@@ -350,14 +339,6 @@
       <!-- Unsichtbares Dateifeld: öffnet die Dateiauswahl, wenn man auf „Backup einspielen“ tippt -->
       <input id="backup-datei" type="file" accept=".json,application/json" hidden>
       <p id="backup-meldung" class="hinweis"></p>
-
-      <!-- Automatisch laden: holt Körperdaten aus dem privaten Repo garmin-sync (Schlüssel bleibt auf dem Handy) -->
-      <h3>Automatisch laden</h3>
-      <p class="hinweis">Holt Körperdaten, Sport, Termine, Wetter und Weckzeit beim Öffnen selbst aus deinem privaten Repo garmin-sync. Der Knopf „Aus Mail einfügen“ ist dann nicht mehr nötig und verschwindet. Dafür einen GitHub-Schlüssel einfügen, der nur dieses Repo lesen darf. Er bleibt auf dem Handy und kommt nicht ins Backup.</p>
-      <input id="auto-schluessel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-      <button id="auto-speichern" class="nebenknopf">Speichern und jetzt laden</button>
-      <button id="auto-entfernen" class="nebenknopf versteckt">Schlüssel entfernen</button>
-      <p id="auto-meldung" class="hinweis"></p>
     </div>
   </section>
 

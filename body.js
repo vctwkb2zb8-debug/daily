@@ -469,7 +469,7 @@ function zeigeBody() {
   if (!k && verlauf.length === 0) {
     const leer = document.createElement("p");
     leer.className = "hinweis";
-    leer.textContent = "Noch keine Körperdaten. Sie kommen automatisch, sobald unter Einstellungen → „Daten“ dein Schlüssel gespeichert ist.";
+    leer.textContent = "Noch keine Körperdaten. Verbindungen zu Uhr und Sport-Apps kommen in einer späteren Version.";
     inhalt.append(leer);
     return;
   }
@@ -551,24 +551,3 @@ function zeigeBody() {
     "Hinweise aus deinen eigenen Werten, keine medizinische Beratung.";
   inhalt.append(hinweis);
 }
-
-// Knopf im Body-Reiter: sofort neu holen, ohne Wartezeit
-document.getElementById("body-aktualisieren").addEventListener("click", async function () {
-  const stand = document.getElementById("body-stand");
-  stand.textContent = "Lade …";
-  this.classList.add("dreht"); // der Pfeil dreht sich, solange geladen wird
-  const knopf = this;
-  try {
-    await holeAutoDaten(true);
-    speichern("auto-fehler", "");
-    zeigeHabits();
-    zeigeHeute();
-  } catch (fehler) {
-    speichern("auto-fehler", fehler.message);
-  }
-  knopf.classList.remove("dreht");
-  zeigeBody();
-  beendeKoerperLaden();
-  const fehler = laden("auto-fehler", "");
-  if (fehler) stand.textContent = fehler;
-});

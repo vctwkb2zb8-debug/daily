@@ -123,7 +123,7 @@ for (const knopf of document.querySelectorAll(".zu-heute")) {
 //   "happy":             Glücks-Rating pro Tag, z. B. { "2026-10-16": 7.5 }
 
 const HABIT_VORLAGE = [
-  { id: "aufstehen", name: "Aufstehen 8:00" },
+  { id: "aufstehen", name: "Früh aufstehen" },
   { id: "affirmationen", name: "Affirmationen" },
   { id: "fruehstueck", name: "Frühstück" },
   { id: "lernen", name: "1 h Lernen" },
@@ -135,8 +135,6 @@ const HABIT_VORLAGE = [
   { id: "dehnen", name: "Dehnen/Haltung" },
   { id: "lesen", name: "Lesen" },
   { id: "sozial", name: "Sozial" },
-  { id: "medikamente", name: "Medikamente" },
-  { id: "schiene", name: "Schiene" },
   { id: "laufen", name: "Laufen" },
   { id: "schwimmen", name: "Schwimmen" },
   { id: "krafttraining", name: "Krafttraining" }
@@ -158,7 +156,7 @@ if (!laden("habits-morgen-ergaenzt", false)) {
   const habits = laden("checkliste-punkte", HABIT_VORLAGE);
   const hat = function (id) { return habits.some(function (h) { return h.id === id; }); };
   if (!hat("aufstehen")) {
-    habits.unshift({ id: "aufstehen", name: "Aufstehen 8:00" }); // unshift = vorne einfügen
+    habits.unshift({ id: "aufstehen", name: "Früh aufstehen" }); // unshift = vorne einfügen
   }
   if (!hat("lernen")) {
     const nachFruehstueck = habits.findIndex(function (h) { return h.id === "fruehstueck"; }) + 1;
@@ -1935,7 +1933,6 @@ function gymSplit() {
 function zeigeEinstellungen() {
   const e = ladeEinstellungen();
   zeigeAppVersion();
-  zeigeAutoStatus();
   zeigeBackupStand();
 
   // Bereiche
@@ -2525,81 +2522,8 @@ document.getElementById("woche-vor").addEventListener("click", function () {
 });
 
 
-// --- App-Code aus der Mail ---
-// Die Morgen- und Abend-Mail enthalten eine Zeile „TAGESAPP1.…“. Dahinter steckt
-// JSON (Termine, Wetter, Geburtstage, Antwort-Mails, Strava, Wecker), verpackt in
-// Base64 – einer Schreibweise nur aus Buchstaben, Zahlen, - und _, damit es eine
-// einzige Zeile ohne Leerzeichen ist. Gespeichert wird nur auf diesem Gerät.
-// Das genaue Format steht in APP-CODE.md.
-
-// Base64url → normales Base64 → Bytes → Text (UTF-8, damit Umlaute stimmen) → JSON
-function entpacke(code) {
-  let base64 = code.replace(/-/g, "+").replace(/_/g, "/");
-  while (base64.length % 4 !== 0) base64 += "=";
-  const zeichen = atob(base64);
-  const bytes = Uint8Array.from(zeichen, function (z) { return z.charCodeAt(0); });
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-}
-
-// Liest eine Code-Zeile mit dem Anfang „praefix“ (z. B. "TAGESAPP1.") aus einem Text.
-// Gibt das JSON-Objekt dahinter zurück oder wirft einen Fehler.
-function leseCode(text, praefix) {
-  // Unsichtbare Zeichen entfernen, die Mail-Apps in lange Wörter einbauen
-  // (weiches Trennzeichen, Null-Breite-Leerzeichen u. Ä.)
-  text = text.replace(/[­​-‍⁠﻿]/g, "").replace(/ /g, " ");
-  const start = text.indexOf(praefix);
-  if (start === -1) throw new Error("Kein Code gefunden");
-
-  // Manche Mail-Apps brechen lange Zeilen um. Darum sammeln wir den Code-Anfang und
-  // die direkt folgenden Zeilen, die nur aus Code-Zeichen bestehen …
-  const zeilen = text.slice(start + praefix.length).split(/\r?\n/);
-  const stuecke = [];
-  for (const zeile of zeilen) {
-    const teil = zeile.trim();
-    if (!/^[A-Za-z0-9_-]+$/.test(teil)) {
-      if (stuecke.length === 0) stuecke.push(teil.match(/^[A-Za-z0-9_-]*/)[0]);
-      break;
-    }
-    stuecke.push(teil);
-  }
-
-  // … und probieren dann von der längsten Variante abwärts, welche sich entpacken lässt.
-  // So stört es nicht, wenn direkt darunter z. B. ein einzelnes Wort steht.
-  for (let anzahl = stuecke.length; anzahl >= 1; anzahl--) {
-    try {
-      return entpacke(stuecke.slice(0, anzahl).join(""));
-    } catch (fehler) {
-      continue; // passt nicht – eine Zeile weniger probieren
-    }
-  }
-  throw new Error("Code beschädigt");
-}
-
-// Liest den App-Code der Morgen-/Abend-Mail
-function leseAppCode(text) {
-  const daten = leseCode(text, "TAGESAPP1.");
-  if (daten.v !== 1 || (daten.art !== "morgen" && daten.art !== "abend")) {
-    throw new Error("Unbekannte Code-Version");
-  }
-  return daten;
-}
-
 // Welches Habit hakt eine Strava-Einheit ab?
 const STRAVA_HABIT = { laufen: "laufen", kraft: "krafttraining", schwimmen: "schwimmen" };
-
-// Speichert den Code und übernimmt Strava-Einheiten und Weckzeit
-function uebernehmeAppCode(daten) {
-  const mail = laden("mail-daten", {});
-  mail[daten.art] = daten;
-  speichern("mail-daten", mail);
-
-  hakeEinheitenAb(daten.strava);
-
-  // Abends bringt die Mail die passende Weckzeit für morgen mit
-  if (daten.art === "abend" && daten.wecker) {
-    speichern("wecker", daten.wecker);
-  }
-}
 
 // Strava/Garmin: Habit für den Tag abhaken – aber nie etwas überschreiben, was du selbst eingetragen hast
 function hakeEinheitenAb(einheiten) {
@@ -2668,7 +2592,7 @@ function terminKarte() {
   const code = codeFuerHeute();
   if (!code) {
     return heuteKarte([heuteZeile({
-      bild: "kalender", name: "Kalender öffnen", unter: ["Heute noch nichts aus der Mail"],
+      bild: "kalender", name: "Kalender öffnen", unter: [],
       adresse: KALENDER_APP
     })]);
   }
@@ -2733,7 +2657,7 @@ function mailMorgenKarte() {
 
   return heuteKarte([heuteZeile({
     bild: "kalender",
-    label: "Morgen laut Mail · Stand " + code.erstellt.slice(11, 16),
+    label: "Morgen · Stand " + code.erstellt.slice(11, 16),
     name: wetterText(code.wetter) || "Morgen",
     unter: zeilen
   })]);
@@ -2741,239 +2665,10 @@ function mailMorgenKarte() {
 
 // Alles rund um den Reiter „Body“ steht in body.js.
 
-// --- Automatisch laden (Variante B) ---
-// Der GitHub-Workflow im privaten Repo garmin-sync legt mehrmals am Tag data/app.json ab
-// (Körperdaten und Einheiten der Woche). Die App holt die Datei beim Öffnen selbst.
-// Dafür braucht sie einen GitHub-Schlüssel, der NUR dieses Repo lesen darf. Er liegt nur
-// auf dem Handy (Schlüssel „github-schluessel“) und kommt bewusst nicht ins Backup.
-const AUTO_ORDNER = "https://api.github.com/repos/vctwkb2zb8-debug/garmin-sync/contents/data/";
-// app.json: Körperdaten und Sport (GitHub-Workflow, 3× täglich)
-// mail-morgen.json / mail-abend.json: Termine, Wetter, Geburtstage, Weckzeit (die Mail-Routinen)
-const AUTO_DATEIEN = ["app.json", "mail-morgen.json", "mail-abend.json"];
-const AUTO_PAUSE_MINUTEN = 1; // beim Öffnen fast immer frisch holen (GitHub erlaubt 5000 Abrufe pro Stunde)
-
-// Speichert die geholten Daten wie einen dritten Mail-Code (Art „auto“)
-function uebernehmeAutoDaten(daten) {
-  const mail = laden("mail-daten", {});
-  // Morgens hat die Uhr die Nacht oft noch nicht hochgeladen: dann die alten Körperdaten behalten
-  if (!daten.koerper && mail.auto && mail.auto.koerper) {
-    daten.koerper = mail.auto.koerper;
-  }
-  mail.auto = daten;
-  speichern("mail-daten", mail);
-  hakeEinheitenAb(daten.strava);
-}
-
-// Holt eine Datei aus dem Ordner data/. Gibt null zurück, wenn es sie (noch) nicht gibt.
-async function holeDatei(name, schluessel) {
-  let antwort;
-  try {
-    antwort = await fetch(AUTO_ORDNER + name, {
-      headers: { Authorization: "Bearer " + schluessel, Accept: "application/vnd.github.raw+json" },
-      cache: "no-store"
-    });
-  } catch (fehler) {
-    throw new Error("Kein Netz. Die App zeigt die zuletzt geholten Werte.");
-  }
-  if (antwort.status === 401) throw new Error("Schlüssel ungültig oder abgelaufen. Bitte bei GitHub einen neuen erstellen.");
-  if (antwort.status === 403) throw new Error("Der Schlüssel darf garmin-sync nicht lesen. Beim Erstellen das Repo und „Contents: Read“ wählen.");
-  if (antwort.status === 404) return null;
-  if (!antwort.ok) throw new Error("GitHub antwortet nicht richtig (" + antwort.status + "). Später nochmal.");
-  return antwort.json();
-}
-
-// Ein Mail-Code aus dem Repo: nur übernehmen, wenn er neuer ist als der gespeicherte
-// (sonst würde z. B. die Weckzeit bei jedem Öffnen wieder zurückgesetzt).
-function uebernehmeMailDatei(daten) {
-  if (!daten || daten.v !== 1 || (daten.art !== "morgen" && daten.art !== "abend")) return false;
-  const bisher = laden("mail-daten", {})[daten.art];
-  if (bisher && bisher.erstellt >= daten.erstellt) return false;
-  uebernehmeAppCode(daten);
-  return true;
-}
-
-// Holt alle Dateien. Gibt true zurück, wenn neue Daten da sind; wirft einen Fehler mit
-// verständlichem Text, wenn etwas schiefgeht.
-async function holeAutoDaten(vonHand) {
-  const schluessel = laden("github-schluessel", "");
-  if (!schluessel) return false;
-  const zuletzt = laden("auto-geholt-um", 0);
-  if (!vonHand && Date.now() - zuletzt < AUTO_PAUSE_MINUTEN * 60 * 1000) return false;
-
-  // Platzhalter im Reiter „Body“, solange wir warten. Beim stillen Laden im Hintergrund nur,
-  // wenn noch nichts da ist – sonst würden die schon sichtbaren Werte kurz verschwinden.
-  if (vonHand || !laden("mail-daten", {}).auto) zeigeKoerperLaden();
-
-  // Alle drei gleichzeitig anfragen, dann der Reihe nach übernehmen
-  const [app, morgen, abend] = await Promise.all(AUTO_DATEIEN.map(function (name) {
-    return holeDatei(name, schluessel);
-  }));
-  if (!app) throw new Error("Der Schlüssel darf garmin-sync nicht lesen. Beim Erstellen das Repo und „Contents: Read“ wählen.");
-  if (app.v !== 1 || app.art !== "auto") throw new Error("Die Datei hat ein unbekanntes Format.");
-  uebernehmeAutoDaten(app);
-  uebernehmeMailDatei(morgen);
-  uebernehmeMailDatei(abend);
-  speichern("auto-geholt-um", Date.now());
-  return true;
-}
-
-// Graue Platzhalter in der Form des Body-Reiters (Karte, Zeitraum, vier Kacheln)
-function zeigeKoerperLaden() {
-  starteSkelett(document.getElementById("body-inhalt"),
-    ["sk-karte", "sk-leiste", "sk-kachel", "sk-kachel", "sk-kachel", "sk-kachel"]);
-}
-
-// Laden fertig: Platzhalter abräumen und den Inhalt aufdecken
-function beendeKoerperLaden() {
-  deckeAuf(document.getElementById("body-inhalt"));
-}
-
-// Beim Öffnen der App: still im Hintergrund laden, Fehler nur in den Einstellungen zeigen
-function ladeAutomatisch() {
-  holeAutoDaten(false)
-    .then(function (neu) {
-      if (neu) {
-        speichern("auto-fehler", "");
-        zeigeHabits();
-        zeigeHeute();
-        zeigeBody();
-      }
-      zeigeMailKnopf();
-      beendeKoerperLaden();
-    })
-    .catch(function (fehler) {
-      beendeKoerperLaden();
-      speichern("auto-fehler", fehler.message);
-      zeigeMailKnopf(); // bei Problemen wieder von Hand einfügen können
-    });
-}
-
-// Mit Schlüssel und ohne Fehler braucht es den Knopf „Aus Mail einfügen“ nicht mehr
-function zeigeMailKnopf() {
-  const automatisch = Boolean(laden("github-schluessel", "")) && !laden("auto-fehler", "");
-  document.getElementById("mailcode-knopf").classList.toggle("versteckt", automatisch);
-}
-
-function zeigeAutoStatus() {
-  zeigeMailKnopf();
-  const meldung = document.getElementById("auto-meldung");
-  const hatSchluessel = Boolean(laden("github-schluessel", ""));
-  document.getElementById("auto-schluessel").placeholder = hatSchluessel ? "Schlüssel ist gespeichert" : "github_pat_…";
-  document.getElementById("auto-entfernen").classList.toggle("versteckt", !hatSchluessel);
-  const fehler = laden("auto-fehler", "");
-  const zuletzt = laden("auto-geholt-um", 0);
-  if (!hatSchluessel) {
-    meldung.textContent = "Aus: Daten kommen nur über den Code aus der Mail.";
-  } else if (fehler) {
-    meldung.textContent = fehler;
-  } else if (zuletzt) {
-    meldung.textContent = "Zuletzt geholt: " + new Date(zuletzt).toLocaleString("de-DE", {
-      weekday: "short", hour: "2-digit", minute: "2-digit" }) + " Uhr";
-  } else {
-    meldung.textContent = "";
-  }
-  meldung.classList.toggle("fehler", Boolean(hatSchluessel && fehler));
-}
-
-document.getElementById("auto-speichern").addEventListener("click", async function () {
-  const feld = document.getElementById("auto-schluessel");
-  const schluessel = feld.value.trim();
-  if (schluessel) {
-    // Nur „fine-grained“ Schlüssel: die lassen sich auf ein Repo und „nur lesen“ beschränken.
-    // Klassische Schlüssel (ghp_…) dürften alle deine Repos ändern, die nehmen wir nicht.
-    if (!schluessel.startsWith("github_pat_")) {
-      zeigeAutoStatus();
-      const meldung = document.getElementById("auto-meldung");
-      meldung.textContent = "Bitte einen „fine-grained“ Schlüssel nehmen (beginnt mit github_pat_).";
-      meldung.classList.add("fehler");
-      return;
-    }
-    speichern("github-schluessel", schluessel);
-    feld.value = "";
-  }
-  document.getElementById("auto-meldung").textContent = "Lade …";
-  try {
-    await holeAutoDaten(true);
-    speichern("auto-fehler", "");
-    zeigeHabits();
-    zeigeHeute();
-  } catch (fehler) {
-    speichern("auto-fehler", fehler.message);
-  }
-  zeigeBody();
-  beendeKoerperLaden();
-  zeigeAutoStatus();
-});
-
-halteZumBestaetigen(document.getElementById("auto-entfernen"), "Schlüssel entfernen", function () {
-  const schluessel = laden("github-schluessel", "");
-  const fehler = laden("auto-fehler", "");
-  localStorage.removeItem("github-schluessel");
-  localStorage.removeItem("auto-fehler");
-  zeigeAutoStatus();
-  zeigeRueckgaengig("Schlüssel entfernt", function () {
-    speichern("github-schluessel", schluessel);
-    if (fehler) speichern("auto-fehler", fehler);
-    zeigeAutoStatus();
-  });
-});
-
-// Knopf „Aus Mail einfügen“: erst die Zwischenablage versuchen, sonst ein Textfeld zeigen
-function zeigeMailMeldung(text, istFehler) {
-  const meldung = document.getElementById("mailcode-meldung");
-  meldung.textContent = text;
-  meldung.classList.toggle("fehler", Boolean(istFehler));
-  if (text) {
-    document.activeElement.blur(); // Tastatur schließen, damit die Meldung nicht verdeckt ist
-    meldung.scrollIntoView({ block: "center", behavior: scrollArt() });
-  }
-}
-
-function verarbeiteMailText(text) {
-  const daten = leseAppCode(text); // wirft einen Fehler, wenn der Text keinen gültigen Code enthält
-  uebernehmeAppCode(daten);
-  document.getElementById("mailcode-feld").classList.add("versteckt");
-  document.getElementById("mailcode-text").value = "";
-  zeigeMailMeldung("Übernommen ✓ " + (daten.art === "morgen" ? "Morgen" : "Abend") +
-    "-Mail von " + daten.erstellt.slice(11, 16) + " Uhr");
-  zeigeHabits();
-  zeigeHeute();
-}
-
-document.getElementById("mailcode-knopf").addEventListener("click", async function () {
-  try {
-    // Zwischenablage lesen – iOS fragt dabei kurz „Einfügen?“
-    const text = await navigator.clipboard.readText();
-    verarbeiteMailText(text);
-  } catch (fehler) {
-    // Keine Erlaubnis oder kein Code in der Zwischenablage → zum Einfügen per Hand
-    document.getElementById("mailcode-feld").classList.remove("versteckt");
-    zeigeMailMeldung("");
-  }
-});
-
-document.getElementById("mailcode-uebernehmen").addEventListener("click", function () {
-  try {
-    verarbeiteMailText(document.getElementById("mailcode-text").value);
-  } catch (fehler) {
-    const text = document.getElementById("mailcode-text").value;
-    let hinweis;
-    if (text.trim() === "") {
-      hinweis = "Das Feld ist leer. Erst den Code aus der Mail kopieren und hier einfügen.";
-    } else if (!text.includes("TAGESAPP1.")) {
-      hinweis = "Kein App-Code gefunden. Er beginnt mit „TAGESAPP1.“ und steht ganz unten in der Mail unter „APP-CODE“.";
-    } else {
-      hinweis = "Der Code ist unvollständig (" + text.length + " Zeichen eingefügt). Bitte die ganze Zeile ab „TAGESAPP1.“ kopieren.";
-    }
-    zeigeMailMeldung(hinweis, true);
-  }
-});
-
-
 // --- Startseite zusammenbauen ---
 
 // Mindestanforderungen am Tag: Ist all das abgehakt, wird der Habits-Kasten grün.
-const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "medikamente", "affirmationen"];
+const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "affirmationen"];
 
 function zeigeHeute() {
   const kaesten = document.getElementById("heute-kaesten");
@@ -3241,7 +2936,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v1";
+const APP_VERSION = "v2";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -3375,13 +3070,8 @@ document.addEventListener("visibilitychange", function () {
     zeigeTagebuchArchiv();
     zeigeAffirmationen();
     zeigeHeute();
-    ladeAutomatisch();
   }
 });
-
-// Beim Start einmal versuchen (ohne Schlüssel passiert nichts)
-zeigeMailKnopf();
-ladeAutomatisch();
 
 // Jeder Knopf in der Leiste ruft beim Antippen zeigeBereich auf
 const knoepfe = document.querySelectorAll("nav button");
