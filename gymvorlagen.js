@@ -329,10 +329,12 @@ function gymVorschau(karte) {
     karte.append(name, liste);
   }
 
+  const ersetzt = !gymPlanLeer(ladeGymPlan());   // gibt es schon einen Plan, den das hier ersetzt?
   const hinweis = document.createElement("p");
   hinweis.className = "gym-vorschau-hinweis";
   hinweis.textContent = "Ein allgemeiner Vorschlag, keine persönliche Trainingsberatung. " +
-    "Danach kannst du alles unter „Plan bearbeiten“ ändern.";
+    "Danach kannst du alles unter „Plan bearbeiten“ ändern." +
+    (ersetzt ? " Dein jetziger Plan wird ersetzt, deine bisherigen Trainings bleiben gespeichert." : "");
   karte.append(hinweis);
 
   const uebernehmen = document.createElement("button");
@@ -340,6 +342,9 @@ function gymVorschau(karte) {
   uebernehmen.className = "start-knopf";
   uebernehmen.textContent = "Plan übernehmen";
   uebernehmen.addEventListener("click", function () {
+    // Alten Stand merken, falls der Plan ersetzt wird (für „Rückgängig“)
+    const alterPlan = ersetzt ? ladeGymPlan() : null;
+    const alteEinstellungen = ersetzt ? laden("einstellungen", {}) : null;
     gymWahlWechsel(1, function () {
       speichereGymPlan(ergebnis.plan);
       const einst = ladeEinstellungen();
@@ -352,6 +357,14 @@ function gymVorschau(karte) {
       gymEditId = null;
     });
     zeigeHeute();
+    if (ersetzt) {
+      zeigeRueckgaengig("Plan ersetzt", function () {
+        speichereGymPlan(alterPlan);
+        speichern("einstellungen", alteEinstellungen);
+        zeigeGym();
+        zeigeHeute();
+      });
+    }
   });
   karte.append(uebernehmen, gymWahlLeiste());
 }

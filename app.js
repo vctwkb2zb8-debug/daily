@@ -167,6 +167,7 @@ function zeigeHabits() {
   const tag = habitTag(gewaehlterTag);
   const liste = document.getElementById("habit-liste");
   liste.innerHTML = "";
+  const mindestIds = ladeEinstellungen().mindest;
 
   for (const habit of ladeHabits()) {
     const zustand = tag[habit.id] || "";
@@ -183,6 +184,14 @@ function zeigeHabits() {
     if (zustand === "/") kaestchen.textContent = "½";
 
     knopf.append(kaestchen, habit.name);
+    // Herz = Mindest-Habit (Einstellungen → Startseite); gefüllt, sobald erledigt
+    if (mindestIds.includes(habit.id)) {
+      const herz = document.createElement("span");
+      herz.className = "habit-herz";
+      herz.title = "Mindest-Habit";
+      herz.append(symbol("herz"));
+      knopf.append(herz);
+    }
     knopf.addEventListener("click", function () {
       // leer → x → / → leer
       const naechster = { "": "x", "x": "/", "/": "" }[zustand];
@@ -231,6 +240,8 @@ function zeigeHabits() {
   const leer = anzahl === 0 && !liste.classList.contains("bearbeiten-modus");
   document.getElementById("habit-start").classList.toggle("versteckt", !leer);
   document.getElementById("habit-tipp").classList.toggle("versteckt", anzahl === 0);
+  const hatHerzen = ladeHabits().some(function (h) { return mindestIds.includes(h.id); });
+  document.getElementById("habit-herz-hinweis").classList.toggle("versteckt", !hatHerzen || anzahl === 0);
   document.getElementById("habits-bearbeiten-knopf").classList.toggle("versteckt", leer);
   document.getElementById("habits-verlauf").classList.toggle("versteckt", anzahl === 0);
 
@@ -1068,11 +1079,12 @@ function zeigeGym() {
   bearbeitenKnopf.classList.toggle("offen", gymBearbeiten);
 
   // Ganz leerer Plan (und nicht gerade am Bearbeiten): nur die Startkarte zeigen
-  const leer = gymPlanLeer(plan) && !gymBearbeiten;
+  // Auch der Fragebogen (gymWahl) ersetzt die Übungen, selbst wenn schon ein Plan da ist.
+  const leer = (gymPlanLeer(plan) && !gymBearbeiten) || Boolean(gymWahl);
   bearbeitenKnopf.classList.toggle("versteckt", leer);
 
-  // Fortschritt und Verlauf gibt es erst, wenn ein Plan angelegt ist
-  const keinPlan = gymPlanLeer(plan);
+  // Fortschritt und Verlauf gibt es erst, wenn ein Plan angelegt ist (und nicht mitten im Fragebogen)
+  const keinPlan = gymPlanLeer(plan) || Boolean(gymWahl);
   document.getElementById("gym-fortschritt").classList.toggle("versteckt", keinPlan);
   document.getElementById("gym-verlauf").classList.toggle("versteckt", keinPlan);
 
@@ -1456,6 +1468,52 @@ function zeigeGymBearbeiten(plan, einheit) {
     neuKnopf.addEventListener("click", function () { gymEditId = "neu"; zeigeGym(); });
     liste.append(neuKnopf);
   }
+  liste.append(gymNeustartKasten());
+}
+
+// Unten im Bearbeiten-Modus: den ganzen Plan austauschen oder von vorn anfangen
+function gymNeustartKasten() {
+  const kasten = document.createElement("div");
+  kasten.className = "gym-neustart";
+  const titel = document.createElement("h3");
+  titel.textContent = "Plan neu starten";
+  const text = document.createElement("p");
+  text.className = "hinweis";
+  text.textContent = "Der Plan passt nicht? Wähle einen neuen Beispielplan oder fang mit einem leeren Plan an. " +
+    "Deine bisherigen Trainings bleiben gespeichert.";
+
+  const neuWaehlen = document.createElement("button");
+  neuWaehlen.type = "button";
+  neuWaehlen.className = "nebenknopf";
+  neuWaehlen.textContent = "Neuen Beispielplan wählen";
+  neuWaehlen.addEventListener("click", function () {
+    gymBearbeiten = false;   // der Fragebogen ersetzt die Übungsliste
+    gymEditId = null;
+    starteBeispielWahl();    // gymvorlagen.js; ersetzt den Plan erst bei „Plan übernehmen“
+  });
+
+  const leeren = document.createElement("button");
+  leeren.type = "button";
+  leeren.className = "nebenknopf gym-leeren";
+  leeren.textContent = "Plan leeren (gedrückt halten)";
+  halteZumBestaetigen(leeren, "Plan leeren", leereGymPlan);
+
+  kasten.append(titel, text, neuWaehlen, leeren);
+  return kasten;
+}
+
+// Löscht alle Übungen aus dem Plan; 5 s lang lässt sich das rückgängig machen
+function leereGymPlan() {
+  const alterPlan = ladeGymPlan();
+  speichereGymPlan(JSON.parse(JSON.stringify(GYM_STANDARD_PLAN)));
+  gymBearbeiten = false;
+  gymEditId = null;
+  gymAnsicht = null;
+  weicherWechsel(document.getElementById("gym-uebungen"), document.getElementById("gym-bearbeiten-knopf"), zeigeGym, -1);
+  zeigeRueckgaengig("Plan geleert", function () {
+    speichereGymPlan(alterPlan);
+    zeigeGym();
+  });
 }
 
 function verschiebeGymUebung(einheit, id, richtung) {
@@ -3141,7 +3199,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v10";
+const APP_VERSION = "v11";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).

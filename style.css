@@ -2689,3 +2689,43 @@ html::-webkit-scrollbar,
   margin: 16px 0 6px !important;
   font-size: 13px;
 }
+
+
+/* Herz hinter einem Mindest-Habit (Habits-Reiter): Umriss, gefüllt sobald erledigt */
+#habit-liste .habit-herz {
+  margin-left: auto;
+  padding-right: 6px;
+  display: flex;
+  color: var(--text-blass);
+}
+
+#habit-liste .habit-herz .symbol {
+  width: 18px;
+  height: 18px;
+  transition: fill 0.25s ease, color 0.25s ease;
+}
+
+#habit-liste .erledigt .habit-herz {
+  color: var(--text);
+}
+
+#habit-liste .erledigt .habit-herz .symbol {
+  fill: currentColor;
+}
+
+/* Kasten „Plan neu starten“ unten im Gym-Bearbeiten-Modus */
+.gym-neustart {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rand);
+}
+
+.gym-neustart h3 {
+  margin: 0 0 6px;
+}
+
+.gym-neustart .nebenknopf {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
