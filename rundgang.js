@@ -22,8 +22,8 @@ const RUNDGANG_SEITEN = [
   },
   {
     bild: "buch",
-    titel: "Habits und Tagebuch",
-    text: "Hake täglich deine Habits ab. Abends schreibst du ins Tagebuch."
+    titel: "Habits, To-dos, Tagebuch",
+    text: "Hake Habits und To-dos ab. Abends schreibst du ins Tagebuch."
   },
   {
     bild: "hantel",

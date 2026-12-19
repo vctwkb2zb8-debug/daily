@@ -351,7 +351,7 @@ function fortschrittsKnopf(knopf) {
 }
 
 // Angefangene Eingaben über ein Neuladen retten (nur bis die App geschlossen wird)
-const ENTWURF_FELDER = ["habit-neu-name", "affirmationen-eingabe"];
+const ENTWURF_FELDER = ["habit-neu-name", "todo-neu-text", "affirmationen-eingabe"];
 
 function merkeEntwurf() {
   const felder = {};

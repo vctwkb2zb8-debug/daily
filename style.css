@@ -762,14 +762,16 @@ button.heute-zeile:active {
 
 
 /* ===== Habits ===== */
-#habit-liste {
+#habit-liste ,
+#todo-liste  {
   list-style: none;
   padding: 0;
   margin: 8px 0 16px;
   border-top: 1px solid var(--rand);
 }
 
-#habit-liste li {
+#habit-liste li ,
+#todo-liste li  {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -777,7 +779,8 @@ button.heute-zeile:active {
 }
 
 /* Jedes Habit ist ein großer Knopf über die ganze Breite */
-#habit-liste button.habit {
+#habit-liste button.habit ,
+#todo-liste button.habit  {
   flex: 1;                       /* nimmt den ganzen freien Platz */
   display: flex;
   align-items: center;
@@ -811,40 +814,47 @@ button.heute-zeile:active {
 }
 
 /* Erledigt: Kästchen voll im Akzent, Name etwas leiser */
-#habit-liste .erledigt .kaestchen {
+#habit-liste .erledigt .kaestchen ,
+#todo-liste .erledigt .kaestchen  {
   background: var(--haken);
   border-color: var(--haken);
   color: var(--haken-text);
 }
 
-#habit-liste .erledigt {
+#habit-liste .erledigt ,
+#todo-liste .erledigt  {
   color: var(--text-leise);
 }
 
 /* Teilweise: Kästchen mit Akzent-Rand */
-#habit-liste .teilweise .kaestchen {
+#habit-liste .teilweise .kaestchen ,
+#todo-liste .teilweise .kaestchen  {
   border-color: var(--haken);
   color: var(--haken);
 }
 
 /* Stern, Stift und Kreuz nur im Bearbeiten-Modus zeigen */
-#habit-liste button.bearbeiten {
+#habit-liste button.bearbeiten ,
+#todo-liste button.bearbeiten  {
   display: none;
   background: none;
   padding: 10px;
   color: var(--text-leise);
 }
 
-#habit-liste.bearbeiten-modus button.bearbeiten {
+#habit-liste.bearbeiten-modus button.bearbeiten ,
+#todo-liste.bearbeiten-modus button.bearbeiten  {
   display: block;
 }
 
 /* Markierter Mindest-Habit: Stern gefüllt im Akzent */
-#habit-liste button.bearbeiten.an {
+#habit-liste button.bearbeiten.an ,
+#todo-liste button.bearbeiten.an  {
   color: var(--akzent);
 }
 
-#habit-liste button.bearbeiten.an .symbol {
+#habit-liste button.bearbeiten.an .symbol ,
+#todo-liste button.bearbeiten.an .symbol  {
   fill: currentColor;
 }
 
@@ -2703,4 +2713,23 @@ html::-webkit-scrollbar,
   display: block;
   width: 100%;
   margin-top: 10px;
+}
+
+
+/* To-dos: Text umbrechen, erledigte durchgestrichen */
+#todo-liste .todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#todo-liste .erledigt .todo-text {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-blass);
+}
+
+#todo-aufraeumen {
+  margin-bottom: 12px;
+  /* Symbol vor dem Text: Haken */
+  --knopf-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
 }

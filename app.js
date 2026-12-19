@@ -1796,6 +1796,7 @@ document.getElementById("gym-verlauf").addEventListener("toggle", function () {
 // standardAus: ist am Anfang aus, bis jemand es in den Einstellungen einschaltet
 const REITER = [
   { id: "habits", name: "Habits" },
+  { id: "todos", name: "To-dos" },
   { id: "tagebuch", name: "Tagebuch (mit Affirmationen)" },
   { id: "body", name: "Body (Uhr-Verbindung folgt)", standardAus: true },
   { id: "gym", name: "Gym" }
@@ -1808,6 +1809,7 @@ const KAESTEN = [
   { id: "koerper", name: "Body", reiter: "body" },
   { id: "affirmationen", name: "Affirmationen", reiter: "tagebuch" },
   { id: "habits", name: "Habits", reiter: "habits" },
+  { id: "todos", name: "To-dos", reiter: "todos" },
   { id: "training", name: "Training", reiter: "gym" },
   { id: "tagebuch", name: "Tagebuch", reiter: "tagebuch" },
   { id: "sport", name: "Sport diese Woche", reiter: "habits" },
@@ -2963,6 +2965,10 @@ function zeigeHeute() {
         fertig: erledigt === gezaehlt.length, bereich: "habits"
       }));
 
+  // To-dos: eine Zeile „x von y“, solange es welche gibt (todos.js)
+  const todos = todoZeile();
+  if (kastenAn("todos") && todos) aufgaben.push(todos);
+
   // Gym: wenn heute trainiert wurde, oder wenn das Wochenziel noch nicht erreicht ist
   const kraftTage = kraftTageDieseWoche();
   const trainiert = gymTrainiert(heute());
@@ -3051,7 +3057,7 @@ function zeigeHeute() {
 const BACKUP_SCHLUESSEL = [
   "checkliste-punkte", "habits-tage", "happy", "mindest-habits", "sport-ziele",
   "tagebuch", "affirmationen-text", "wochen-reflexion",
-  "gym-plan", "gym", "gym-start", "gym-review-ok",
+  "todo-liste", "gym-plan", "gym", "gym-start", "gym-review-ok",
   "einstellungen", "wecker", "name", "mail-daten", "todos",
   // kleine Merker, damit einmalige Umstellungen nach dem Einspielen nicht erneut laufen
   "tagebuch-bereinigt", "einrichtung-weg", "rundgang-gesehen"
@@ -3213,7 +3219,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v12";
+const APP_VERSION = "v13";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -3243,7 +3249,7 @@ const aktualisierenBalken = fortschrittsKnopf(document.getElementById("app-aktua
 document.getElementById("app-aktualisieren").addEventListener("click", function () {
   if (aktualisierenBalken.laeuft) return; // Doppelklicks gesperrt
   const meldung = document.getElementById("app-aktualisieren-meldung");
-  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
+  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "todos.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
   const schritte = dateien.length + 2; // + Service Worker abmelden + Lager leeren
   let erledigt = 0;
   let abgebrochen = false; // Nachzügler eines gescheiterten Versuchs dürfen nichts mehr anzeigen
@@ -3332,6 +3338,9 @@ function zeigeBereich(name) {
   }
   if (name === "body") {
     zeigeBody();
+  }
+  if (name === "todos") {
+    zeigeTodos();
   }
   if (name === "einstellungen") {
     zeigeEinstellungen();
