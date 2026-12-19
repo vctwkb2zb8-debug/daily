@@ -867,14 +867,38 @@ function gymUebung(id, name, kgArt) {
   return { id: id, name: name, einheit: kgArt || "kg", start: null };
 }
 
+// Der Start ist leer: jeder legt seinen Plan selbst an (oder wählt später einen Beispielplan).
 const GYM_STANDARD_PLAN = {
-  A: { name: "Training A", untertitel: "", uebungen: [
-    gymUebung("dehnen", "Dehnen", "nur abhaken")
-  ] },
-  B: { name: "Training B", untertitel: "", uebungen: [
-    gymUebung("dehnen", "Dehnen", "nur abhaken")
-  ] }
+  A: { name: "Training A", untertitel: "", uebungen: [] },
+  B: { name: "Training B", untertitel: "", uebungen: [] }
 };
+
+// Hat noch keine Einheit eine einzige Übung? Dann zeigt der Gym-Reiter die Startkarte.
+function gymPlanLeer(plan) {
+  return GYM_EINHEITEN.every(function (e) { return plan[e].uebungen.length === 0; });
+}
+
+// Startkarte im leeren Gym-Reiter: Selbst einrichten oder (bald) einen Beispielplan wählen
+function gymStartKarte() {
+  const karte = document.createElement("div");
+  karte.className = "gym-start";
+  const titel = document.createElement("h3");
+  titel.textContent = "Dein Plan ist noch leer";
+  const text = document.createElement("p");
+  text.textContent = "Lege deine Übungen selbst an. Später kannst du auch einen Beispielplan wählen.";
+  const selbst = document.createElement("button");
+  selbst.className = "gym-start-knopf";
+  selbst.textContent = "Selbst einrichten";
+  selbst.addEventListener("click", function () {
+    document.getElementById("gym-bearbeiten-knopf").click();
+  });
+  const beispiel = document.createElement("button");
+  beispiel.className = "nebenknopf";
+  beispiel.textContent = "Beispielplan wählen (bald)";
+  beispiel.disabled = true;
+  karte.append(titel, text, selbst, beispiel);
+  return karte;
+}
 
 let gymBearbeiten = false;   // Plan-bearbeiten-Modus an?
 let gymEditId = null;        // welche Übung gerade im Formular ist ("neu" = neue Übung)
@@ -1056,15 +1080,23 @@ function zeigeGym() {
   bearbeitenKnopf.textContent = gymBearbeiten ? "Fertig" : "Plan bearbeiten";
   bearbeitenKnopf.classList.toggle("offen", gymBearbeiten);
 
+  // Ganz leerer Plan (und nicht gerade am Bearbeiten): nur die Startkarte zeigen
+  const leer = gymPlanLeer(plan) && !gymBearbeiten;
+  bearbeitenKnopf.classList.toggle("versteckt", leer);
+
   zeigeGymEinheiten(plan, einheit);
   zeigeGymInfo();
+  document.getElementById("gym-einheiten").classList.toggle("versteckt", leer || gymSplit() === 1);
+  document.getElementById("gym-info").classList.toggle("versteckt", leer);
 
   const liste = document.getElementById("gym-uebungen");
   liste.innerHTML = "";
   const hinweis = document.getElementById("gym-hinweis");
   hinweis.textContent = "";
 
-  if (gymBearbeiten) {
+  if (leer) {
+    liste.append(gymStartKarte());
+  } else if (gymBearbeiten) {
     zeigeGymBearbeiten(plan, einheit);
   } else if (plan[einheit].uebungen.length === 0) {
     hinweis.textContent = "Noch keine Übungen in „" + gymName(plan, einheit) +
@@ -2680,7 +2712,7 @@ function einrichtungKarte() {
 
   const gymPlan = laden("gym-plan", null);
   const gymFertig = Boolean(gymPlan) && Object.values(gymPlan).some(function (einheit) {
-    return (einheit.uebungen || []).some(function (u) { return u.id !== "dehnen"; });
+    return (einheit.uebungen || []).length > 0;
   });
   const schritte = [
     {
@@ -2705,7 +2737,7 @@ function einrichtungKarte() {
     },
     {
       bild: "hantel", name: "Gym-Plan anlegen",
-      unter: ["Übungen für Training A und B"],
+      unter: ["Eigene Übungen anlegen"],
       fertig: gymFertig,
       antippen: function () {
         zeigeBereich("gym");
@@ -2770,8 +2802,14 @@ function zeigeHeute() {
   // Gym: wenn heute trainiert wurde, oder wenn das Wochenziel noch nicht erreicht ist
   const kraftTage = kraftTageDieseWoche();
   const trainiert = gymTrainiert(heute());
-  const gymZeigen = kastenAn("training") && (trainiert || kraftTage < gymProWoche());
-  if (gymZeigen) {
+  const gymLeer = gymPlanLeer(ladeGymPlan());
+  const gymZeigen = kastenAn("training") && (gymLeer || trainiert || kraftTage < gymProWoche());
+  if (gymZeigen && gymLeer) {
+    aufgaben.push(heuteZeile({
+      bild: "hantel", name: "Gym einrichten",
+      unter: ["Noch kein Plan angelegt"], bereich: "gym"
+    }));
+  } else if (gymZeigen) {
     const offen = gymProWoche() - kraftTage;
     const tageUebrig = 7 - wochentag(heute());
     aufgaben.push(heuteZeile({
@@ -3002,7 +3040,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v3";
+const APP_VERSION = "v4";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).

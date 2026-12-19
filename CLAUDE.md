@@ -17,7 +17,7 @@ Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Was bleibt: Reiter, Spotify-/Google-Tasten (öffnen nur die Apps), und die **Anzeige-Seite** für Kalender, Wetter, Körperdaten und Strava (liest `mail-daten`, ist ohne Quelle leer). Dort sollen später die Verbindungen mit den eigenen Konten der Freunde andocken (Spotify und Google zuerst, weil ohne Server möglich).
 
 ## Offen (Reihenfolge)
-1. Gym komplett leer starten, dazu Startseite „Selbst einrichten“ oder „Beispielplan wählen“ (kurze Fragen: Ziel, Tage pro Woche, Split, Schwerpunkt)
+1. Gym: leerer Start und Startkarte sind fertig (v4). Fehlt: Fragebogen hinter „Beispielplan wählen“ (Ziel, Tage pro Woche, Split, Schwerpunkt) mit Vorlagen-Bibliothek
 2. Verbindungen mit eigenen Konten (Spotify und Google zuerst)
 3. Feedback-Formular: **hinten angestellt**. Lars legt ein Formular an (z. B. Google Forms) und gibt den Link, die App bekommt nur einen Knopf „Feedback geben“, der es öffnet. Die App selbst schickt nichts.
 

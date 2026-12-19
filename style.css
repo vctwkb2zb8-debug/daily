@@ -2579,3 +2579,42 @@ html::-webkit-scrollbar,
     to   { opacity: 1; }
   }
 }
+
+
+/* ===== Gym: Startkarte bei leerem Plan ===== */
+.gym-start {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: 18px;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.gym-start h3 {
+  margin: 0 0 8px;
+}
+
+.gym-start p {
+  margin: 0 0 18px;
+  color: var(--text-leise);
+}
+
+.gym-start button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.gym-start-knopf {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px;
+  font-size: 16px;
+}
+
+.gym-start button:disabled {
+  opacity: 0.5;
+}
