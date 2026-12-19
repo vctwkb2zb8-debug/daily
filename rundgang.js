@@ -13,40 +13,27 @@ const RUNDGANG_SEITEN = [
   {
     bild: "sonne",
     titel: "Willkommen bei Daily",
-    text: "Dein Tag an einem Ort: Habits, Tagebuch, Training und Körperdaten. " +
-      "Alles bleibt auf diesem Handy. Es gibt kein Konto und keine Cloud."
+    text: "Habits, Tagebuch und Training an einem Ort. Alles bleibt auf deinem Handy."
   },
   {
     bild: "habits",
     titel: "Heute",
-    text: "Die Startseite zeigt, was heute noch offen ist. Ein Ring heißt offen, " +
-      "ein Haken heißt erledigt. Tippe eine Zeile an, um direkt dorthin zu springen."
+    text: "Hier siehst du, was heute noch offen ist. Tippe eine Zeile an, um hinzuspringen."
   },
   {
     bild: "buch",
     titel: "Habits und Tagebuch",
-    text: "Lege deine täglichen Gewohnheiten an und hake sie ab, tippen wechselt zwischen ✓, ½ und leer. " +
-      "Abends schreibst du im Tagebuch auf, wofür du dankbar bist und was du für dich getan hast. " +
-      "Deine Affirmationen stehen oben im Tagebuch."
+    text: "Hake täglich deine Habits ab. Abends schreibst du ins Tagebuch."
   },
   {
     bild: "hantel",
     titel: "Gym",
-    text: "Lege deinen eigenen Trainingsplan an oder lass dir mit ein paar Fragen einen Beispielplan " +
-      "vorschlagen. Die App merkt sich Gewichte und Wiederholungen und stoppt die Satzpause."
-  },
-  {
-    bild: "herz",
-    titel: "Body",
-    text: "Hier erscheinen später Körperdaten wie Schlaf und Puls, sobald du Uhr und Sport-Apps verbindest. " +
-      "Dieser Teil ist noch in Arbeit."
+    text: "Lege deinen Plan selbst an oder lass dir einen vorschlagen."
   },
   {
     bild: "daten",
     titel: "Zuerst einrichten",
-    text: "Auf „Heute“ steht eine Karte „Einrichten“: Affirmationen eintragen, " +
-      "Habits anlegen, Gym-Plan anlegen und deine Ziele und Weckzeit festlegen. Sichere deine Daten ab und zu in den Einstellungen unter Daten, " +
-      "denn sie liegen nur hier auf dem Handy."
+    text: "Die Karte „Einrichten“ auf „Heute“ führt dich durch den Start."
   }
 ];
 

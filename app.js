@@ -125,6 +125,10 @@ for (const knopf of document.querySelectorAll(".zu-heute")) {
 // Der Start ist leer: jeder legt seine Habits selbst an.
 const HABIT_VORLAGE = [];
 
+// Mindestanforderungen am Tag: Ist all das abgehakt, wird der Habits-Kasten grün.
+// Steht hier oben, weil zeigeHabits() schon beim Laden der Seite läuft und es braucht.
+const MINDEST_STANDARD = [];   // leer = alle Habits zählen, bis jemand Mindest-Habits wählt
+
 // Manche Habits hängen mit Funktionen der App zusammen (Sportziele zählen „laufen“ und „dehnen“,
 // das Gym hakt „krafttraining“ und „dehnen“ ab, „Heute gelesen“ hakt „affirmationen“ ab).
 // Legt jemand ein Habit mit so einem Namen an, bekommt es die feste id und ist damit verbunden.
@@ -474,147 +478,6 @@ document.getElementById("habits-verlauf").addEventListener("toggle", function ()
   if (this.open) zeigeHabitVerlauf();
 });
 
-
-// ===== Verlauf importieren =====
-// Liest die Tabelle aus der Notizen-App: erste Zeile = Daten (16.10. 15.10. …),
-// jede weitere Zeile = Habit-Name und dann ein Feld pro Tag (x, / oder leer).
-// Die Zeile „rating happy“ wird zum Glücks-Rating.
-
-// Name vereinfachen, damit „kein handy 1h …“ und „Kein Handy 1 h …“ gleich sind
-function vereinfacheName(name) {
-  return name.toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
-}
-
-// Wandelt die Datumszeile in echte Daten um. Das Jahr fehlt in der Tabelle, darum:
-// Wir starten beim aktuellen Jahr und gehen rückwärts; springt der Monat nach oben
-// (z. B. von Januar zu Dezember), sind wir im Vorjahr. Kaputte Einträge wie „24.0“
-// werden als „ein Tag vor dem vorherigen“ gelesen.
-function leseDaten(zellen) {
-  const daten = [];
-  let jahr = new Date().getFullYear();
-  let vorheriges = null;
-
-  for (const zelle of zellen) {
-    const teile = zelle.trim().split(".");
-    const tag = Number(teile[0]);
-    const monat = Number(teile[1]);
-    let datum;
-
-    if (tag >= 1 && tag <= 31 && monat >= 1 && monat <= 12) {
-      if (vorheriges && monat > vorheriges.getMonth() + 1) {
-        jahr = jahr - 1;
-      }
-      datum = new Date(jahr, monat - 1, tag);
-    } else if (vorheriges) {
-      datum = new Date(vorheriges);
-      datum.setDate(datum.getDate() - 1);
-    } else {
-      datum = new Date();
-    }
-
-    daten.push(datumAlsText(datum));
-    vorheriges = datum;
-  }
-  return daten;
-}
-
-// Zerlegt den eingefügten Text. Ergebnis: { tage, habits: [{ name, werte }], happy }
-function leseTabelle(text) {
-  const zeilen = text.split("\n").filter(function (z) { return z.trim() !== ""; });
-  const kopf = zeilen[0].split("\t").filter(function (z) { return z.trim() !== ""; });
-  const tage = leseDaten(kopf);
-
-  const habits = [];
-  const happy = {};
-
-  for (const zeile of zeilen.slice(1)) {
-    const zellen = zeile.split("\t");
-    const name = zellen[0].trim();
-    const felder = zellen.slice(1); // ein Feld pro Tag, gleiche Reihenfolge wie die Daten
-
-    if (vereinfacheName(name).startsWith("rating")) {
-      tage.forEach(function (datum, i) {
-        const zahl = parseFloat((felder[i] || "").replace(",", "."));
-        if (zahl >= 0 && zahl <= 10) {
-          happy[datum] = zahl;
-        }
-      });
-      continue;
-    }
-
-    const werte = {};
-    tage.forEach(function (datum, i) {
-      const feld = (felder[i] || "").toLowerCase();
-      if (feld.includes("/")) {
-        werte[datum] = "/";
-      } else if (feld.includes("x")) {
-        werte[datum] = "x"; // auch „xx“ zählt als erledigt
-      }
-    });
-    habits.push({ name: name, werte: werte });
-  }
-
-  return { tage: tage, habits: habits, happy: happy };
-}
-
-let importErgebnis = null; // merkt sich das Ergebnis zwischen „Prüfen“ und „Übernehmen“
-
-document.getElementById("import-pruefen").addEventListener("click", function () {
-  const vorschau = document.getElementById("import-vorschau");
-  const uebernehmen = document.getElementById("import-uebernehmen");
-  try {
-    importErgebnis = leseTabelle(document.getElementById("import-text").value);
-    const t = importErgebnis.tage;
-    vorschau.textContent =
-      t.length + " Tage (" + langesDatum(t[t.length - 1]) + " bis " + langesDatum(t[0]) + "), " +
-      importErgebnis.habits.length + " Habits und " +
-      Object.keys(importErgebnis.happy).length + " Ratings erkannt. " +
-      "Schon in der App eingetragene Werte bleiben erhalten.";
-    uebernehmen.classList.remove("versteckt");
-  } catch (fehler) {
-    vorschau.textContent = "Das konnte ich nicht lesen. Hast du die ganze Tabelle mit Datumszeile kopiert?";
-    uebernehmen.classList.add("versteckt");
-  }
-});
-
-document.getElementById("import-uebernehmen").addEventListener("click", function () {
-  const habits = ladeHabits();
-  const alleTage = laden("habits-tage", {});
-  const happy = laden("happy", {});
-
-  for (const importiert of importErgebnis.habits) {
-    // Passendes Habit suchen – oder neu anlegen, falls es den Namen noch nicht gibt
-    let habit = habits.find(function (h) {
-      return vereinfacheName(h.name) === vereinfacheName(importiert.name);
-    });
-    if (!habit) {
-      habit = { id: "p" + Date.now() + habits.length, name: importiert.name };
-      habits.push(habit);
-    }
-
-    for (const datum in importiert.werte) {
-      alleTage[datum] = alleTage[datum] || {};
-      if (!alleTage[datum][habit.id]) { // App-Einträge haben Vorrang
-        alleTage[datum][habit.id] = importiert.werte[datum];
-      }
-    }
-  }
-
-  for (const datum in importErgebnis.happy) {
-    if (happy[datum] === undefined) {
-      happy[datum] = importErgebnis.happy[datum];
-    }
-  }
-
-  speichern("checkliste-punkte", habits);
-  speichern("habits-tage", alleTage);
-  speichern("happy", happy);
-
-  document.getElementById("import-vorschau").textContent = "Fertig importiert ✓";
-  document.getElementById("import-uebernehmen").classList.add("versteckt");
-  document.getElementById("import-text").value = "";
-  zeigeHabits();
-});
 
 zeigeHabits();
 
@@ -1420,7 +1283,7 @@ function zeigeGymBearbeiten(plan, einheit) {
   nameLabel.append(nameText, nameFeld);
   const haltenHinweis = document.createElement("p");
   haltenHinweis.className = "hinweis";
-  haltenHinweis.textContent = "Zum Entfernen das Kreuz 1 Sekunde gedrückt halten. Bisherige Einträge bleiben gespeichert.";
+  haltenHinweis.textContent = "Zum Entfernen das Kreuz 1 Sekunde gedrückt halten.";
   liste.append(nameLabel, haltenHinweis);
 
   uebungen.forEach(function (uebung, i) {
@@ -1930,18 +1793,19 @@ document.getElementById("gym-verlauf").addEventListener("toggle", function () {
 // Was dort nicht steht, hat den Standardwert.
 
 // Die Bereiche unten in der Leiste („Heute“ ist immer da)
+// standardAus: ist am Anfang aus, bis jemand es in den Einstellungen einschaltet
 const REITER = [
   { id: "habits", name: "Habits" },
   { id: "tagebuch", name: "Tagebuch (mit Affirmationen)" },
-  { id: "body", name: "Body" },
+  { id: "body", name: "Body (Uhr-Verbindung folgt)", standardAus: true },
   { id: "gym", name: "Gym" }
 ];
 
 // Die Kästen auf der Startseite. „reiter“: gehört zu diesem Bereich – ist der aus,
 // verschwindet auch der Kasten (er würde sonst ins Leere führen).
 const KAESTEN = [
-  { id: "mail", name: "Termine, Mail und Wetter", reiter: null },
-  { id: "koerper", name: "Body (Garmin)", reiter: "body" },
+  { id: "mail", name: "Knöpfe für Kalender und Mail", reiter: null, standardAus: true },
+  { id: "koerper", name: "Body", reiter: "body" },
   { id: "affirmationen", name: "Affirmationen", reiter: "tagebuch" },
   { id: "habits", name: "Habits", reiter: "habits" },
   { id: "training", name: "Training", reiter: "gym" },
@@ -1960,7 +1824,7 @@ function ladeEinstellungen() {
     gymSplit: [1, 2, 3].includes(e.gymSplit) ? e.gymSplit : 2,  // 1 = Ganzkörper, 2 = A/B, 3 = A/B/C
     gymSaetze: e.gymSaetze || 2,
     gymPause: typeof e.gymPause === "number" ? e.gymPause : 90,  // Sekunden, 0 = aus
-    // Sportziele pro Woche (Kraft ist oben gymProWoche), 0 = Ziel ausgeblendet
+    // Sportziele pro Woche (Gym ist oben gymProWoche), 0 = Ziel ausgeblendet
     sportziele: Object.assign({}, e.sportziele),   // nur, was jemand selbst gesetzt hat
     // ids der Habits, die den Habits-Kasten erledigt machen
     mindest: Array.isArray(e.mindest) ? e.mindest : MINDEST_STANDARD.slice()
@@ -1976,13 +1840,22 @@ function speichereEinstellung(gruppe, id, wert) {
 
 // Ist ein Bereich eingeschaltet?
 function reiterAn(id) {
-  return ladeEinstellungen().reiter[id] !== false;
+  const wert = ladeEinstellungen().reiter[id];
+  if (wert !== undefined) return wert;            // selbst gewählt
+  return !REITER.find(function (r) { return r.id === id; }).standardAus;
+}
+
+// Ist der Schalter eines Kastens an? (ohne Rücksicht darauf, ob sein Bereich an ist)
+function kastenSchalterAn(id) {
+  const wert = ladeEinstellungen().kaesten[id];
+  if (wert !== undefined) return wert;
+  return !KAESTEN.find(function (k) { return k.id === id; }).standardAus;
 }
 
 // Wird ein Kasten auf der Startseite gezeigt? (eigener Schalter und sein Bereich an)
 function kastenAn(id) {
   const kasten = KAESTEN.find(function (k) { return k.id === id; });
-  if (ladeEinstellungen().kaesten[id] === false) return false;
+  if (!kastenSchalterAn(id)) return false;
   return !kasten.reiter || reiterAn(kasten.reiter);
 }
 
@@ -2037,8 +1910,7 @@ function oeffneStartseitenEinstellungen() { oeffneEinstellungenSeite("startseite
 // Wurden Sportziele (Laufen oder Mobility) und die Weckzeit selbst festgelegt?
 // Ohne eigene Werte zeigt die App keine Standardzahlen, sondern einen Hinweis.
 function sportZieleGesetzt() {
-  const ziele = ladeEinstellungen().sportziele;
-  return ziele.laufen !== undefined || ziele.dehnen !== undefined;
+  return Object.keys(ladeEinstellungen().sportziele).length > 0;
 }
 
 function weckerGesetzt() {
@@ -2075,15 +1947,15 @@ function zeigeEinstellungen() {
   for (const kasten of KAESTEN) {
     const bereichAus = kasten.reiter && !reiterAn(kasten.reiter);
     const text = kasten.name + (bereichAus ? " (Bereich ist aus)" : "");
-    kaestenListe.append(schalterZeile(text, e.kaesten[kasten.id] !== false, bereichAus, function (an) {
+    kaestenListe.append(schalterZeile(text, kastenSchalterAn(kasten.id), bereichAus, function (an) {
       speichereEinstellung("kaesten", kasten.id, an);
     }));
   }
 
   document.getElementById("einstellungen-wecker").value = laden("wecker", ""); // leer = noch keine Weckzeit
-  document.getElementById("einstellungen-sport-laufen").value = e.sportziele.laufen === undefined ? "" : e.sportziele.laufen;
-  document.getElementById("einstellungen-sport-kraft").value = gymZielGesetzt() ? e.gymProWoche : ""; // leer = noch kein Ziel festgelegt
-  document.getElementById("einstellungen-sport-dehnen").value = e.sportziele.dehnen === undefined ? "" : e.sportziele.dehnen;
+  zeigeSportzieleFelder();
+  zeigeAppWahl("einstellungen-kalender", KALENDER_APPS, kalenderApp(), "kalenderApp");
+  zeigeAppWahl("einstellungen-mail", MAIL_APPS, mailApp(), "mailApp");
 
   // Mindest-Habits: ein Schalter je Habit
   const mindestListe = document.getElementById("einstellungen-mindest");
@@ -2124,44 +1996,152 @@ function zeigeEinstellungen() {
   }
   document.getElementById("einstellungen-gym-split-hinweis").textContent = e.gymSplit === 1
     ? "Ein Training, das du immer wiederholst."
-    : "Die Einheiten kommen der Reihe nach dran (" + GYM_EINHEITEN.slice(0, e.gymSplit).join(", ") +
-      ", dann wieder von vorn). Nicht genutzte Einheiten bleiben gespeichert.";
+    : "Die Einheiten kommen der Reihe nach dran (" + GYM_EINHEITEN.slice(0, e.gymSplit).join(", ") + ").";
+}
+
+// Das Gym-Wochenziel setzen (1–7). Leer = Ziel wieder entfernen (dann fragt die App wieder danach).
+// Es gibt zwei Felder dafür (Gym-Einstellungen und Sportziele), beide landen hier.
+function setzeGymZiel(text) {
+  const e = ladeEinstellungen();
+  if (String(text).trim() === "") delete e.gymProWoche;
+  else e.gymProWoche = Math.min(7, Math.max(1, Math.round(Number(text)) || 3));
+  speichern("einstellungen", e);
+  document.getElementById("einstellungen-gym-ziel").value = gymZielGesetzt() ? e.gymProWoche : "";
+  zeigeSportzieleFelder();
+  zeigeGymFortschritt();
+  zeigeHeute();
 }
 
 document.getElementById("einstellungen-gym-ziel").addEventListener("change", function () {
-  const ziel = Math.min(7, Math.max(1, Math.round(Number(this.value) || 3)));
-  this.value = ziel;
-  const e = ladeEinstellungen();
-  e.gymProWoche = ziel;
-  speichern("einstellungen", e);
-  document.getElementById("einstellungen-sport-kraft").value = ziel; // dieselbe Zahl unter „Startseite“
-  zeigeGymFortschritt();
-  zeigeHeute();
+  setzeGymZiel(this.value);
 });
+
+// Die Zeilen unter „Sportziele pro Woche“: eine je Sportart, Gym ist das Gym-Ziel
+function zeigeSportzieleFelder() {
+  const e = ladeEinstellungen();
+  const behaelter = document.getElementById("einstellungen-sportziele");
+  behaelter.innerHTML = "";
+  const eigene = (laden("einstellungen", {}).sportarten || []).map(function (s) { return s.id; });
+
+  for (const ziel of sportZielZeilen()) {
+    const zeile = document.createElement("label");
+    zeile.className = "einstellung-zeile";
+    const name = document.createElement("span");
+    name.textContent = ziel.name;
+    const feld = document.createElement("input");
+    feld.type = "number";
+    feld.min = ziel.id === "krafttraining" ? 1 : 0;
+    feld.max = 7;
+    feld.inputMode = "numeric";
+    feld.placeholder = "z. B. 2";
+    const wert = ziel.id === "krafttraining" ? (gymZielGesetzt() ? e.gymProWoche : undefined) : e.sportziele[ziel.id];
+    feld.value = wert === undefined ? "" : wert;
+    feld.addEventListener("change", function () {
+      if (ziel.id === "krafttraining") { setzeGymZiel(feld.value); return; }
+      speichereSportziel(ziel, feld.value);
+    });
+    zeile.append(name, feld);
+
+    if (eigene.includes(ziel.id)) {   // selbst hinzugefügte Sportarten lassen sich wieder entfernen
+      const weg = document.createElement("button");
+      weg.type = "button";
+      weg.title = "Sportart entfernen";
+      weg.append(symbol("kreuz"));
+      weg.addEventListener("click", function (ereignis) {
+        ereignis.preventDefault();
+        entferneSportart(ziel);
+      });
+      zeile.append(weg);
+    }
+    behaelter.append(zeile);
+  }
+}
+
+// Gym steht zwischen den festen Sportarten (nach Laufen), danach kommen die eigenen
+function sportZielZeilen() {
+  const zeilen = alleSportarten().slice();
+  zeilen.splice(1, 0, { id: "krafttraining", name: "Gym" });
+  return zeilen;
+}
+
+// Ziel einer Sportart speichern. Leer = Ziel entfernen, 0 = Ziel ausblenden.
+function speichereSportziel(sportart, text) {
+  const e = ladeEinstellungen();
+  if (String(text).trim() === "") {
+    delete e.sportziele[sportart.id];
+  } else {
+    e.sportziele[sportart.id] = Math.min(7, Math.max(0, Math.round(Number(text)) || 0));
+    if (e.sportziele[sportart.id] > 0) sorgeFuerSportHabit(sportart.id, sportart.name);
+  }
+  speichern("einstellungen", e);
+  zeigeSportzieleFelder();
+  zeigeHeute();
+}
+
+// Eigene Sportart hinzufügen: Name eintippen, das Habit dazu gibt es oder wird angelegt
+document.getElementById("sportart-neu").addEventListener("submit", function (ereignis) {
+  ereignis.preventDefault();
+  const eingabe = document.getElementById("sportart-neu-name");
+  const name = eingabe.value.trim();
+  if (!name) return;
+  const habits = ladeHabits();
+  const gleich = function (n) { return n.trim().toLowerCase() === name.toLowerCase(); };
+  if (alleSportarten().some(function (s) { return gleich(s.name); }) || gleich("Gym")) {
+    zeigeLeiste("„" + name + "“ gibt es schon", null, 2500);
+    return;
+  }
+  const vorhanden = habits.find(function (h) { return gleich(h.name); });
+  const id = vorhanden ? vorhanden.id : habitIdFuerName(name, habits);
+  const e = ladeEinstellungen();
+  const einst = laden("einstellungen", {});
+  einst.sportarten = (einst.sportarten || []).concat([{ id: id, name: name }]);
+  speichern("einstellungen", einst);
+  eingabe.value = "";
+  zeigeSportzieleFelder();
+});
+
+function entferneSportart(sportart) {
+  const einst = laden("einstellungen", {});
+  const vorher = { sportarten: einst.sportarten, ziel: (einst.sportziele || {})[sportart.id] };
+  einst.sportarten = (einst.sportarten || []).filter(function (s) { return s.id !== sportart.id; });
+  if (einst.sportziele) delete einst.sportziele[sportart.id];
+  speichern("einstellungen", einst);
+  zeigeSportzieleFelder();
+  zeigeHeute();
+  zeigeRueckgaengig("„" + sportart.name + "“ entfernt", function () {
+    const neu = laden("einstellungen", {});
+    neu.sportarten = vorher.sportarten;
+    if (vorher.ziel !== undefined) neu.sportziele = Object.assign({}, neu.sportziele, { [sportart.id]: vorher.ziel });
+    speichern("einstellungen", neu);
+    zeigeSportzieleFelder();
+    zeigeHeute();
+  });
+}
+
+// Auswahl „Apple oder Google“ für Kalender und Mail (zwei Knöpfe wie beim Split)
+function zeigeAppWahl(behaelterId, apps, aktuell, schluessel) {
+  const leiste = document.getElementById(behaelterId);
+  leiste.innerHTML = "";
+  for (const id of Object.keys(apps)) {
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.textContent = apps[id].name;
+    knopf.classList.toggle("aktiv", id === aktuell);
+    knopf.addEventListener("click", function () {
+      const einst = laden("einstellungen", {});
+      einst[schluessel] = id;
+      speichern("einstellungen", einst);
+      zeigeAppWahl(behaelterId, apps, id, schluessel);
+      zeigeHeute();
+    });
+    leiste.append(knopf);
+  }
+}
 
 document.getElementById("einstellungen-wecker").addEventListener("change", function () {
   if (!this.value) return;
   speichern("wecker", this.value);
   zeigeHeute();
-});
-
-for (const sport of ["laufen", "dehnen"]) {
-  document.getElementById("einstellungen-sport-" + sport).addEventListener("change", function () {
-    const zahl = Math.min(7, Math.max(0, Math.round(Number(this.value) || 0)));
-    this.value = zahl;
-    const e = ladeEinstellungen();
-    e.sportziele[sport] = zahl;
-    speichern("einstellungen", e);
-    zeigeHeute();
-  });
-}
-
-// Kraft = Gym-Ziel: einfach an das Gym-Feld weiterreichen, das speichert dann
-document.getElementById("einstellungen-sport-kraft").addEventListener("change", function () {
-  const gymFeld = document.getElementById("einstellungen-gym-ziel");
-  gymFeld.value = this.value;
-  gymFeld.dispatchEvent(new Event("change"));
-  this.value = gymFeld.value;
 });
 
 document.getElementById("einstellungen-gym-saetze").addEventListener("change", function () {
@@ -2302,8 +2282,21 @@ function zeichneRollen() {
 // ===== Startseite „Heute“ =====
 
 // Adressen, mit denen das iPhone eine andere App öffnet (nur ein Sprung, ohne Daten)
-const KALENDER_APP = "googlecalendar://";
-const GMAIL_APP = "googlegmail://";
+// Welche Kalender- und Mail-App die Knöpfe auf „Heute“ öffnen (Einstellungen → Startseite)
+const KALENDER_APPS = {
+  apple: { name: "Apple Kalender", adresse: "calshow://" },
+  google: { name: "Google Kalender", adresse: "googlecalendar://" }
+};
+const MAIL_APPS = {
+  apple: { name: "Apple Mail", adresse: "message://" },
+  google: { name: "Gmail", adresse: "googlegmail://" }
+};
+function kalenderApp() {
+  return laden("einstellungen", {}).kalenderApp === "google" ? "google" : "apple";
+}
+function mailApp() {
+  return laden("einstellungen", {}).mailApp === "google" ? "google" : "apple";
+}
 
 // Eine Karte auf „Heute“ mit einer oder mehreren Zeilen
 function heuteKarte(zeilen) {
@@ -2400,15 +2393,38 @@ function zaehleHabit(id, von, bis) {
 
 
 // --- Wochenziele Sport ---
-// Mobility = Habit „Dehnen/Haltung“. Gezählt werden nur volle Häkchen (✓), nicht ½.
-// Wie oft pro Woche, steht in den Einstellungen. Kraft ist dieselbe Zahl wie das Gym-Ziel.
+// Jede Sportart zählt über ein gleichnamiges Habit; gezählt werden nur volle Häkchen (✓), nicht ½.
+// Wie oft pro Woche, steht in den Einstellungen. Gym ist dieselbe Zahl wie das Gym-Ziel.
+// Eigene Sportarten stehen in einstellungen.sportarten, z. B. [{ id: "p123", name: "Yoga" }].
+const SPORTARTEN = [
+  { id: "laufen", name: "Laufen" },
+  { id: "schwimmen", name: "Schwimmen" },
+  { id: "radfahren", name: "Radfahren" },
+  { id: "dehnen", name: "Mobility" }
+];
+
+// Alle Sportarten, die es gerade gibt: die festen plus die selbst hinzugefügten
+function alleSportarten() {
+  return SPORTARTEN.concat(laden("einstellungen", {}).sportarten || []);
+}
+
 function sportZiele() {
   const e = ladeEinstellungen();
-  return [
-    { id: "laufen", name: "Laufen", soll: e.sportziele.laufen },
-    { id: "krafttraining", name: "Gym", soll: gymZielGesetzt() ? e.gymProWoche : 0 },
-    { id: "dehnen", name: "Mobility", soll: e.sportziele.dehnen }
-  ].filter(function (ziel) { return ziel.soll > 0; });
+  const ziele = alleSportarten().map(function (s) {
+    return { id: s.id, name: s.name, soll: e.sportziele[s.id] };
+  });
+  ziele.splice(Math.min(1, ziele.length), 0,
+    { id: "krafttraining", name: "Gym", soll: gymZielGesetzt() ? e.gymProWoche : 0 });
+  return ziele.filter(function (ziel) { return ziel.soll > 0; });
+}
+
+// Eine Sportart zählt über ein Habit. Gibt es noch keins, legen wir es an (nur beim Setzen eines Ziels).
+function sorgeFuerSportHabit(id, name) {
+  const habits = ladeHabits();
+  if (habits.some(function (h) { return h.id === id; })) return;
+  habits.push({ id: id, name: name });
+  speichern("checkliste-punkte", habits);
+  zeigeHabits();
 }
 
 // Stand der Sportziele in einer Woche bis zu einem Tag, z. B. [{ id, name, soll, ist }]
@@ -2442,7 +2458,7 @@ function sportZeile(ohneKraft) {
     // Noch keine Sportziele: kein Standardwert, sondern der Weg zur Einstellung
     return heuteZeile({
       bild: "laufen", label: "Diese Woche", name: "Sportziele festlegen",
-      unter: ["Wie oft du pro Woche laufen und dehnen willst"],
+      unter: ["Wie oft du pro Woche Sport machen willst"],
       antippen: oeffneStartseitenEinstellungen
     });
   }
@@ -2540,7 +2556,7 @@ function zeigeWochenrueckblick() {
   }
   inhalt.append(sportTitel, eintragsListe(sport.concat(sportKmZeilen(montag, bis))));
 
-  // Körper: Ø Schlaf, HRV, Ruhepuls gegenüber der Vorwoche (aus dem Garmin-Verlauf)
+  // Gesundheit: Ø Schlaf, HRV, Ruhepuls gegenüber der Vorwoche
   const koerper = koerperWocheZeilen(montag, bis);
   if (koerper.length > 0) {
     const koerperTitel = document.createElement("h3");
@@ -2730,8 +2746,8 @@ function terminKarte() {
   const code = codeFuerHeute();
   if (!code) {
     return heuteKarte([heuteZeile({
-      bild: "kalender", name: "Kalender öffnen", unter: [],
-      adresse: KALENDER_APP
+      bild: "kalender", name: KALENDER_APPS[kalenderApp()].name + " öffnen", unter: [],
+      adresse: KALENDER_APPS[kalenderApp()].adresse
     })]);
   }
 
@@ -2753,7 +2769,7 @@ function terminKarte() {
       ? (offen[0].start || "Ganztägig:") + " " + offen[0].titel
       : "Keine Termine mehr heute",
     unter: unter,
-    adresse: KALENDER_APP
+    adresse: KALENDER_APPS[kalenderApp()].adresse
   })];
   for (const w of code.wichtig || []) {
     zeilen.push(heuteZeile({ bild: "warnung", label: "Wichtig", name: w }));
@@ -2768,14 +2784,14 @@ function terminKarte() {
 function mailKarte() {
   const code = neuesterMailCode();
   const mails = (code && code.antwortMails) || [];
-  let name = "Gmail öffnen";
+  let name = MAIL_APPS[mailApp()].name + " öffnen";
   if (code) name = mails.length === 0 ? "Keine Mail offen"
     : mails.length === 1 ? "1 Mail beantworten" : mails.length + " Mails beantworten";
   return heuteKarte([heuteZeile({
     bild: "brief",
     name: name,
     unter: mails.map(function (m) { return m.von + " – " + m.betreff; }),
-    adresse: GMAIL_APP
+    adresse: MAIL_APPS[mailApp()].adresse
   })]);
 }
 
@@ -2804,9 +2820,6 @@ function mailMorgenKarte() {
 // Alles rund um den Reiter „Body“ steht in body.js.
 
 // --- Startseite zusammenbauen ---
-
-// Mindestanforderungen am Tag: Ist all das abgehakt, wird der Habits-Kasten grün.
-const MINDEST_STANDARD = [];   // leer = alle Habits zählen, bis jemand Mindest-Habits wählt
 
 // --- Karte „Einrichten“ auf Heute ---
 // Hilft beim Start: ein paar Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
@@ -2857,7 +2870,7 @@ function einrichtungKarte() {
     },
     {
       bild: "laufen", name: "Sportziele festlegen",
-      unter: ["Laufen und Mobility pro Woche"],
+      unter: ["Wie oft du pro Woche Sport machst"],
       fertig: sportZieleGesetzt(),
       antippen: oeffneStartseitenEinstellungen
     },
@@ -2976,7 +2989,8 @@ function zeigeHeute() {
       bild: "hantel",
       name: gymName(ladeGymPlan(), gymEinheit(heute())),
       unter: !trainiert && offen >= tageUebrig
-        ? ["Wird knapp: noch " + offen + "×, " + tageText(tageUebrig)] : [],
+        ? ["Wird knapp: noch " + offen + "×, " + tageText(tageUebrig)]
+        : [trainiert ? "Heute trainiert · Training diese Woche" : (gymSplit() > 1 ? "Als Nächstes dran · Training diese Woche" : "Training diese Woche")],
       wert: kraftTage + " von " + gymProWoche(),
       fertig: trainiert, bereich: "gym"
     }));
@@ -3003,7 +3017,7 @@ function zeigeHeute() {
   const sport = kastenAn("sport") ? sportZeile(gymZeigen) : null;
   if (sport) kaesten.append(heuteKarte([sport]));
 
-  // 4. Körperdaten von der Garmin-Uhr
+  // 4. Gesundheitsdaten (Body)
   const koerper = koerperKasten();
   if (koerper && kastenAn("koerper")) kaesten.append(koerper);
 
@@ -3199,7 +3213,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v11";
+const APP_VERSION = "v12";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).

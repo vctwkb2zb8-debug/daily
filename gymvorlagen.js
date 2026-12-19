@@ -16,7 +16,7 @@
 //                 einmal vorkommen (daran hängt später der Fortschritt).
 //   Gewichtsart = "kg", "kg je Hand", "kg Scheiben gesamt", "nur Wdh." oder "nur abhaken"
 //   Stufe       = wie wichtig die Übung ist:
-//                   1 = Kernübung (kommt in jedem Plan vor, auch bei „Kraft“)
+//                   1 = Kernübung (kommt in jedem Plan vor, auch bei „Kraft“; mindestens 3 pro Einheit)
 //                   2 = Standard (zusätzlich bei „Fitness und Gesundheit“)
 //                   3 = Aufbau (zusätzlich bei „Muskelaufbau“)
 function ue(id, name, art, stufe) {
@@ -57,10 +57,10 @@ const GYM_VORLAGEN = {
       { name: "Oberkörper", uebungen: [
         ue("bankdruecken", "Bankdrücken (Langhantel)", "kg", 1),
         ue("kabelrudern", "Kabelrudern (sitzend)", "kg", 1),
-        ue("schulterdruecken", "Schulterdrücken (Kurzhanteln)", "kg je Hand", 2),
-        ue("latzug", "Latzug", "kg", 2),
-        ue("schraegbank-kh", "Schrägbankdrücken (Kurzhanteln)", "kg je Hand", 3),
-        ue("seitheben", "Seitheben", "kg je Hand", 3),
+        ue("schulterdruecken", "Schulterdrücken (Kurzhanteln)", "kg je Hand", 1),
+        ue("latzug", "Latzug", "kg", 1),
+        ue("schraegbank-kh", "Schrägbankdrücken (Kurzhanteln)", "kg je Hand", 2),
+        ue("seitheben", "Seitheben", "kg je Hand", 2),
         ue("trizepsdruecken", "Trizepsdrücken (Kabel)", "kg", 3),
         ue("bizepscurls", "Bizepscurls (Kurzhanteln)", "kg je Hand", 3),
         DEHNEN
@@ -71,14 +71,15 @@ const GYM_VORLAGEN = {
       { name: "Unterkörper", uebungen: [
         ue("kniebeuge", "Kniebeuge", "kg", 1),
         ue("rumaenisches-kreuzheben", "Rumänisches Kreuzheben", "kg", 1),
-        ue("beinpresse", "Beinpresse", "kg", 2),
-        ue("ausfallschritte", "Ausfallschritte (Kurzhanteln)", "kg je Hand", 3),
-        ue("beinbeuger", "Beinbeuger", "kg", 3),
-        ue("wadenheben", "Wadenheben", "kg", 3),
+        ue("beinpresse", "Beinpresse", "kg", 1),
+        ue("beinbeuger", "Beinbeuger", "kg", 1),
+        ue("ausfallschritte", "Ausfallschritte (Kurzhanteln)", "kg je Hand", 2),
+        ue("wadenheben", "Wadenheben", "kg", 2),
+        ue("hip-thrust", "Hip Thrust", "kg Scheiben gesamt", 3),
         DEHNEN
       ], mehrOber: [], mehrBeine: [
-        ue("hip-thrust", "Hip Thrust", "kg Scheiben gesamt", 3),
-        ue("beinstrecker", "Beinstrecker", "kg", 3)
+        ue("beinstrecker", "Beinstrecker", "kg", 3),
+        ue("abduktoren", "Abduktoren (Maschine)", "kg", 3)
       ] }
     ]
   },
@@ -90,20 +91,21 @@ const GYM_VORLAGEN = {
       { name: "Push", uebungen: [
         ue("bankdruecken", "Bankdrücken (Langhantel)", "kg", 1),
         ue("schulterdruecken", "Schulterdrücken (Kurzhanteln)", "kg je Hand", 1),
-        ue("schraegbank-kh", "Schrägbankdrücken (Kurzhanteln)", "kg je Hand", 2),
+        ue("schraegbank-kh", "Schrägbankdrücken (Kurzhanteln)", "kg je Hand", 1),
         ue("seitheben", "Seitheben", "kg je Hand", 2),
-        ue("trizepsdruecken", "Trizepsdrücken (Kabel)", "kg", 3),
+        ue("trizepsdruecken", "Trizepsdrücken (Kabel)", "kg", 2),
+        ue("butterfly", "Butterfly (Brustmaschine)", "kg", 3),
         DEHNEN
       ], mehrOber: [
-        ue("butterfly", "Butterfly (Brustmaschine)", "kg", 3),
-        ue("trizeps-ueberkopf", "Trizepsstrecken über Kopf (Kabel)", "kg", 3)
+        ue("trizeps-ueberkopf", "Trizepsstrecken über Kopf (Kabel)", "kg", 3),
+        ue("dips-maschine", "Dips (Maschine)", "kg", 3)
       ], mehrBeine: [] },
       { name: "Pull", uebungen: [
         ue("latzug", "Latzug", "kg", 1),
         ue("kabelrudern", "Kabelrudern (sitzend)", "kg", 1),
-        ue("kh-rudern", "Rudern einarmig (Kurzhantel)", "kg je Hand", 2),
+        ue("kh-rudern", "Rudern einarmig (Kurzhantel)", "kg je Hand", 1),
         ue("face-pulls", "Face Pulls (Kabel)", "kg", 2),
-        ue("bizepscurls", "Bizepscurls (Kurzhanteln)", "kg je Hand", 3),
+        ue("bizepscurls", "Bizepscurls (Kurzhanteln)", "kg je Hand", 2),
         ue("hammer-curls", "Hammer Curls", "kg je Hand", 3),
         DEHNEN
       ], mehrOber: [
@@ -113,14 +115,15 @@ const GYM_VORLAGEN = {
       { name: "Beine", uebungen: [
         ue("kniebeuge", "Kniebeuge", "kg", 1),
         ue("rumaenisches-kreuzheben", "Rumänisches Kreuzheben", "kg", 1),
-        ue("beinpresse", "Beinpresse", "kg", 2),
+        ue("beinpresse", "Beinpresse", "kg", 1),
         ue("beinbeuger", "Beinbeuger", "kg", 2),
-        ue("ausfallschritte", "Ausfallschritte (Kurzhanteln)", "kg je Hand", 3),
+        ue("ausfallschritte", "Ausfallschritte (Kurzhanteln)", "kg je Hand", 2),
         ue("wadenheben", "Wadenheben", "kg", 3),
+        ue("hip-thrust", "Hip Thrust", "kg Scheiben gesamt", 3),
         DEHNEN
       ], mehrOber: [], mehrBeine: [
-        ue("hip-thrust", "Hip Thrust", "kg Scheiben gesamt", 3),
-        ue("beinstrecker", "Beinstrecker", "kg", 3)
+        ue("beinstrecker", "Beinstrecker", "kg", 3),
+        ue("abduktoren", "Abduktoren (Maschine)", "kg", 3)
       ] }
     ]
   }

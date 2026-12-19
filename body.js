@@ -469,7 +469,7 @@ function zeigeBody() {
   if (!k && verlauf.length === 0) {
     const leer = document.createElement("p");
     leer.className = "hinweis";
-    leer.textContent = "Noch keine Körperdaten. Verbindungen zu Uhr und Sport-Apps kommen in einer späteren Version.";
+    leer.textContent = "Noch keine Daten. Die Verbindung zu Uhr und Sport-Apps kommt später.";
     inhalt.append(leer);
     return;
   }

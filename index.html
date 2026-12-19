@@ -86,19 +86,6 @@
       <button type="submit">Hinzufügen</button>
     </form>
 
-    <!-- Alten Verlauf aus der Notizen-App übernehmen (passiert nur auf diesem Gerät) -->
-    <details id="import">
-      <summary>Verlauf importieren</summary>
-      <p class="hinweis">
-        Kopiere die ganze Tabelle aus deiner Notizen-App (mit der Datumszeile oben)
-        und füge sie hier ein. Die Daten bleiben nur auf diesem Gerät.
-      </p>
-      <textarea id="import-text" rows="6" placeholder="Tabelle hier einfügen …"></textarea>
-      <button id="import-pruefen" class="nebenknopf">Prüfen</button>
-      <p id="import-vorschau"></p>
-      <button id="import-uebernehmen" class="versteckt">Übernehmen</button>
-    </details>
-
     <!-- Verlauf: Tabelle der letzten 14 Tage und Stimmungskurve (füllt app.js) -->
     <details id="habits-verlauf">
       <summary>Verlauf</summary>
@@ -154,7 +141,7 @@
   </section>
 
 
-  <!-- Body: Körperdaten von der Garmin-Uhr mit Verlauf (Daten kommen später über Verbindungen) -->
+  <!-- Body: Gesundheitsdaten mit Verlauf (Daten kommen später über Verbindungen) -->
   <section id="body">
     <div class="kopfzeile">
       <h2>Body</h2>
@@ -281,6 +268,11 @@
       <p class="hinweis">Was „Heute“ anzeigt.</p>
       <div id="einstellungen-kaesten" class="schalter-liste"></div>
 
+      <h3>Kalender und Mail</h3>
+      <p class="hinweis">Diese Apps öffnen die Knöpfe auf „Heute“.</p>
+      <div id="einstellungen-kalender" class="segment"></div>
+      <div id="einstellungen-mail" class="segment" style="margin-top: 8px"></div>
+
       <h3>Weckzeit</h3>
       <label class="einstellung-zeile">
         <span>Wecker</span>
@@ -289,22 +281,15 @@
       <p class="hinweis">Daraus kommt die Licht-aus-Zeit.</p>
 
       <h3>Sportziele pro Woche</h3>
-      <label class="einstellung-zeile">
-        <span>Laufen</span>
-        <input id="einstellungen-sport-laufen" type="number" min="0" max="7" inputmode="numeric" placeholder="z. B. 2">
-      </label>
-      <label class="einstellung-zeile">
-        <span>Gym</span>
-        <input id="einstellungen-sport-kraft" type="number" min="1" max="7" inputmode="numeric" placeholder="z. B. 3">
-      </label>
-      <label class="einstellung-zeile">
-        <span>Mobility</span>
-        <input id="einstellungen-sport-dehnen" type="number" min="0" max="7" inputmode="numeric" placeholder="z. B. 2">
-      </label>
-      <p class="hinweis">Gym ist dasselbe Ziel wie „Trainings pro Woche“ in den Gym-Einstellungen. Bei Laufen und Mobility blendet 0 das Ziel aus.</p>
+      <p class="hinweis">Leer lassen heißt: kein Ziel.</p>
+      <div id="einstellungen-sportziele"></div>
+      <form id="sportart-neu" class="neu-form">
+        <input id="sportart-neu-name" placeholder="Sportart hinzufügen, z. B. Yoga" required>
+        <button type="submit">Hinzufügen</button>
+      </form>
 
       <h3>Mindest-Habits</h3>
-      <p class="hinweis">Hier legst du die Mindestanforderungen für deinen erfolgreichen Tag fest. Sind sie erfüllt, ist dein Tag bereits ein Erfolg. Wähle, welche Habits dazugehören; sie bekommen im Habits-Reiter ein Herz. Wählst du keins, zählen alle.</p>
+      <p class="hinweis">Deine Mindestanforderungen für einen erfolgreichen Tag. Sind sie erfüllt, ist der Tag ein Erfolg. Wähle sie aus; sie bekommen im Habits-Reiter ein Herz.</p>
       <div id="einstellungen-mindest" class="schalter-liste"></div>
     </div>
 
@@ -340,7 +325,7 @@
       </div>
       <!-- Backup: alle Einträge als Datei sichern und wieder einspielen (alles bleibt auf dem Gerät) -->
       <h3>Daten sichern</h3>
-      <p class="hinweis">Speichert alle Einträge als Datei auf deinem Handy, z. B. in „Dateien“. Die Datei enthält dein Tagebuch, also nur privat aufbewahren.</p>
+      <p class="hinweis">Speichert alle Einträge als Datei auf deinem Handy. Sie enthält dein Tagebuch, bewahre sie privat auf.</p>
       <p id="backup-stand" class="hinweis"></p>
       <button id="backup-speichern" class="nebenknopf sichern-knopf">Backup speichern</button>
       <button id="backup-einspielen" class="nebenknopf einspielen-knopf">Backup einspielen</button>

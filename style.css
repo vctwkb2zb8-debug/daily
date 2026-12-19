@@ -849,13 +849,15 @@ button.heute-zeile:active {
 }
 
 /* Formular zum Hinzufügen */
-#habit-neu {
+#habit-neu,
+.neu-form {
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
 }
 
-#habit-neu input {
+#habit-neu input,
+.neu-form input {
   flex: 1;
   min-width: 0;
 }
@@ -1587,33 +1589,6 @@ button.heute-zeile:active {
   border-radius: var(--radius);
   padding: 10px 12px;
 }
-
-/* Aufklappbare Bereiche: Plan-Import, Verlauf importieren, Affirmationen bearbeiten */
-#import {
-  margin-top: 16px;
-  padding: 12px 14px;
-  background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: var(--radius);
-}
-
-#import summary {
-  cursor: pointer;
-  color: var(--text-leise);
-}
-
-#import-uebernehmen {
-  background: var(--akzent);
-  color: var(--akzent-text);
-  font-weight: 600;
-}
-
-
-/* Symbole für Knöpfe ohne eigene Klasse: „Prüfen“ = Haken */
-#import-pruefen {
-  --knopf-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-}
-
 
 /* ===== Habit-Verlauf: Tabelle der letzten Tage ===== */
 #habits-verlauf {
