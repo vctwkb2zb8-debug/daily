@@ -45,7 +45,7 @@ const RUNDGANG_SEITEN = [
     bild: "daten",
     titel: "Zuerst einrichten",
     text: "Auf „Heute“ steht eine Karte „Einrichten“: Affirmationen eintragen, " +
-      "Habits anpassen, Gym-Plan anlegen und ein Wochenziel festlegen. Sichere deine Daten ab und zu in den Einstellungen unter Daten, " +
+      "Habits anpassen, Gym-Plan anlegen und deine Ziele und Weckzeit festlegen. Sichere deine Daten ab und zu in den Einstellungen unter Daten, " +
       "denn sie liegen nur hier auf dem Handy."
   }
 ];

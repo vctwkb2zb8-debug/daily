@@ -1911,12 +1911,12 @@ function ladeEinstellungen() {
   return {
     reiter: e.reiter || {},
     kaesten: e.kaesten || {},
-    gymProWoche: e.gymProWoche || 3,
+    gymProWoche: e.gymProWoche,   // bleibt leer, bis jemand ein Ziel setzt (gymProWoche() rechnet dann mit 3)
     gymSplit: [1, 2, 3].includes(e.gymSplit) ? e.gymSplit : 2,  // 1 = Ganzkörper, 2 = A/B, 3 = A/B/C
     gymSaetze: e.gymSaetze || 2,
     gymPause: typeof e.gymPause === "number" ? e.gymPause : 90,  // Sekunden, 0 = aus
     // Sportziele pro Woche (Kraft ist oben gymProWoche), 0 = Ziel ausgeblendet
-    sportziele: Object.assign({ laufen: 2, dehnen: 2 }, e.sportziele),
+    sportziele: Object.assign({}, e.sportziele),   // nur, was jemand selbst gesetzt hat
     // ids der Habits, die den Habits-Kasten erledigt machen
     mindest: Array.isArray(e.mindest) ? e.mindest : MINDEST_STANDARD.slice()
   };
@@ -1971,7 +1971,7 @@ function gymPause() {
 }
 
 function gymProWoche() {
-  return ladeEinstellungen().gymProWoche;
+  return ladeEinstellungen().gymProWoche || 3;
 }
 
 // Hat jemand das Wochenziel selbst festgelegt (Einstellungen oder Beispielplan)?
@@ -1980,10 +1980,24 @@ function gymZielGesetzt() {
   return typeof laden("einstellungen", {}).gymProWoche === "number";
 }
 
-// Öffnet die Einstellungen direkt auf der Seite „Gym“ (z. B. aus einem Hinweis heraus)
-function oeffneGymEinstellungen() {
+// Öffnet die Einstellungen direkt auf einer Unterseite (z. B. aus einem Hinweis heraus)
+function oeffneEinstellungenSeite(seite) {
   zeigeBereich("einstellungen");  // das Blatt startet immer auf der ersten Ebene …
-  zeigeEinstSeite("gym");         // … und fährt dann wie beim Antippen von „Gym“ hinein
+  zeigeEinstSeite(seite);         // … und fährt dann wie beim Antippen des Menüpunkts hinein
+}
+
+function oeffneGymEinstellungen() { oeffneEinstellungenSeite("gym"); }
+function oeffneStartseitenEinstellungen() { oeffneEinstellungenSeite("startseite"); }
+
+// Wurden Sportziele (Laufen oder Mobility) und die Weckzeit selbst festgelegt?
+// Ohne eigene Werte zeigt die App keine Standardzahlen, sondern einen Hinweis.
+function sportZieleGesetzt() {
+  const ziele = ladeEinstellungen().sportziele;
+  return ziele.laufen !== undefined || ziele.dehnen !== undefined;
+}
+
+function weckerGesetzt() {
+  return Boolean(laden("wecker", ""));
 }
 
 function gymSaetze() {
@@ -2021,10 +2035,10 @@ function zeigeEinstellungen() {
     }));
   }
 
-  document.getElementById("einstellungen-wecker").value = laden("wecker", "08:00");
-  document.getElementById("einstellungen-sport-laufen").value = e.sportziele.laufen;
+  document.getElementById("einstellungen-wecker").value = laden("wecker", ""); // leer = noch keine Weckzeit
+  document.getElementById("einstellungen-sport-laufen").value = e.sportziele.laufen === undefined ? "" : e.sportziele.laufen;
   document.getElementById("einstellungen-sport-kraft").value = gymZielGesetzt() ? e.gymProWoche : ""; // leer = noch kein Ziel festgelegt
-  document.getElementById("einstellungen-sport-dehnen").value = e.sportziele.dehnen;
+  document.getElementById("einstellungen-sport-dehnen").value = e.sportziele.dehnen === undefined ? "" : e.sportziele.dehnen;
 
   // Mindest-Habits: ein Schalter je Habit
   const mindestListe = document.getElementById("einstellungen-mindest");
@@ -2347,7 +2361,7 @@ function sportZiele() {
   const e = ladeEinstellungen();
   return [
     { id: "laufen", name: "Laufen", soll: e.sportziele.laufen },
-    { id: "krafttraining", name: "Kraft", soll: e.gymProWoche },
+    { id: "krafttraining", name: "Kraft", soll: gymZielGesetzt() ? e.gymProWoche : 0 },
     { id: "dehnen", name: "Mobility", soll: e.sportziele.dehnen }
   ].filter(function (ziel) { return ziel.soll > 0; });
 }
@@ -2378,7 +2392,15 @@ function sportZeile(ohneKraft) {
   const stand = sportStand(montagVon(heute()), heute()).filter(function (z) {
     return !(ohneKraft && z.id === "krafttraining");
   });
-  if (stand.length === 0) return null;
+  if (stand.length === 0) {
+    if (sportZieleGesetzt()) return null;
+    // Noch keine Sportziele: kein Standardwert, sondern der Weg zur Einstellung
+    return heuteZeile({
+      bild: "laufen", label: "Diese Woche", name: "Sportziele festlegen",
+      unter: ["Wie oft du pro Woche laufen und dehnen willst"],
+      antippen: oeffneStartseitenEinstellungen
+    });
+  }
   const tageUebrig = 7 - wochentag(heute()); // heute mitgezählt, bis Sonntag
 
   const unter = [];
@@ -2421,8 +2443,11 @@ function lichtAus(wecker) {
 
 function schlafZeile() {
   if (new Date().getHours() < 17) return null;
-  const wecker = laden("wecker", "08:00");
-  const zeile = heuteZeile({ bild: "mond", label: "Schlafenszeit", name: "Licht aus um ca. " + lichtAus(wecker) });
+  const wecker = laden("wecker", "");
+  const zeile = heuteZeile(wecker
+    ? { bild: "mond", label: "Schlafenszeit", name: "Licht aus um ca. " + lichtAus(wecker) }
+    : { bild: "mond", label: "Schlafenszeit", name: "Weckzeit festlegen",
+        unter: ["Daraus rechnet die App deine Schlafenszeit"] });
 
   const weckerFeld = document.createElement("input");
   weckerFeld.type = "time";
@@ -2465,6 +2490,9 @@ function zeigeWochenrueckblick() {
     const zustand = z.ist >= z.soll ? "erfüllt" : (vorbei ? "verfehlt" : "offen");
     return z.name + ": " + z.ist + "/" + z.soll + " – " + zustand;
   });
+  if (sport.length === 0 && !sportZieleGesetzt() && !gymZielGesetzt()) {
+    sport.push("Noch keine Sportziele festgelegt (Einstellungen → Startseite)");
+  }
   inhalt.append(sportTitel, eintragsListe(sport.concat(sportKmZeilen(montag, bis))));
 
   // Körper: Ø Schlaf, HRV, Ruhepuls gegenüber der Vorwoche (aus dem Garmin-Verlauf)
@@ -2735,8 +2763,8 @@ function mailMorgenKarte() {
 const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "affirmationen"];
 
 // --- Karte „Einrichten“ auf Heute ---
-// Hilft beim Start: vier Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
-// Haken, sobald sie erledigt ist. Sind alle vier fertig (oder wurde „Später“ getippt),
+// Hilft beim Start: ein paar Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
+// Haken, sobald sie erledigt ist. Sind alle fertig (oder wurde „Später“ getippt),
 // verschwindet die Karte.
 function einrichtungKarte() {
   if (laden("einrichtung-weg", false)) return null;
@@ -2780,6 +2808,18 @@ function einrichtungKarte() {
       unter: ["Wie oft pro Woche du trainieren willst"],
       fertig: gymZielGesetzt(),
       antippen: oeffneGymEinstellungen
+    },
+    {
+      bild: "laufen", name: "Sportziele festlegen",
+      unter: ["Laufen und Mobility pro Woche"],
+      fertig: sportZieleGesetzt(),
+      antippen: oeffneStartseitenEinstellungen
+    },
+    {
+      bild: "mond", name: "Weckzeit festlegen",
+      unter: ["Für die Schlafenszeit am Abend"],
+      fertig: weckerGesetzt(),
+      antippen: oeffneStartseitenEinstellungen
     }
   ];
   const offen = schritte.filter(function (s) { return !s.fertig; }).length;
@@ -3112,7 +3152,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v7";
+const APP_VERSION = "v8";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
