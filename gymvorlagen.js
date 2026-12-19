@@ -177,9 +177,19 @@ function baueBeispielplan(antworten) {
 // null = Fragebogen zu; sonst { schritt: 0–4, antworten: {…} }. Schritt 4 = Vorschau.
 let gymWahl = null;
 
+// Ändert den Zustand des Fragebogens und zeigt das Ergebnis als seitlichen Wisch
+// (derselbe Wechsel wie zwischen Training und „Plan bearbeiten“, siehe weicherWechsel in bewegung.js).
+// richtung: 1 = vor (die neue Karte kommt von links), -1 = zurück. Als Anker dient die Tagesleiste,
+// sie bleibt immer sichtbar und hält die Seite an ihrem Platz.
+function gymWahlWechsel(richtung, aenderung) {
+  weicherWechsel(document.getElementById("gym-uebungen"), document.querySelector("#gym .tagesleiste"),
+    function () { aenderung(); zeigeGym(); }, richtung);
+}
+
 function starteBeispielWahl() {
-  gymWahl = { schritt: 0, antworten: {} };
-  zeigeGym();
+  gymWahlWechsel(1, function () {
+    gymWahl = { schritt: 0, antworten: {} };
+  });
 }
 
 // Die vier Fragen. Die Optionen der dritten Frage hängen von den Tagen ab.
@@ -255,9 +265,10 @@ function gymWahlKarte() {
       knopf.append(info);
     }
     knopf.addEventListener("click", function () {
-      gymWahl.antworten[frage.schluessel] = option.wert;
-      gymWahl.schritt += 1;
-      zeigeGym();
+      gymWahlWechsel(1, function () {
+        gymWahl.antworten[frage.schluessel] = option.wert;
+        gymWahl.schritt += 1;
+      });
     });
     karte.append(knopf);
   }
@@ -274,9 +285,10 @@ function gymWahlLeiste() {
   zurueck.type = "button";
   zurueck.textContent = gymWahl.schritt > 0 ? "Zurück" : "Abbrechen";
   zurueck.addEventListener("click", function () {
-    if (gymWahl.schritt > 0) gymWahl.schritt -= 1;
-    else gymWahl = null;
-    zeigeGym();
+    gymWahlWechsel(-1, function () {
+      if (gymWahl.schritt > 0) gymWahl.schritt -= 1;
+      else gymWahl = null;
+    });
   });
   leiste.append(zurueck);
   if (gymWahl.schritt > 0) {
@@ -284,8 +296,7 @@ function gymWahlLeiste() {
     abbrechen.type = "button";
     abbrechen.textContent = "Abbrechen";
     abbrechen.addEventListener("click", function () {
-      gymWahl = null;
-      zeigeGym();
+      gymWahlWechsel(-1, function () { gymWahl = null; });
     });
     leiste.append(abbrechen);
   }
@@ -329,16 +340,17 @@ function gymVorschau(karte) {
   uebernehmen.className = "gym-start-knopf";
   uebernehmen.textContent = "Plan übernehmen";
   uebernehmen.addEventListener("click", function () {
-    speichereGymPlan(ergebnis.plan);
-    const einst = ladeEinstellungen();
-    einst.gymSplit = ergebnis.einheitenAnzahl;
-    einst.gymProWoche = ergebnis.tage;
-    einst.gymSaetze = ergebnis.saetze;
-    speichern("einstellungen", einst);
-    gymWahl = null;
-    gymAnsicht = null;
-    gymEditId = null;
-    zeigeGym();
+    gymWahlWechsel(1, function () {
+      speichereGymPlan(ergebnis.plan);
+      const einst = ladeEinstellungen();
+      einst.gymSplit = ergebnis.einheitenAnzahl;
+      einst.gymProWoche = ergebnis.tage;
+      einst.gymSaetze = ergebnis.saetze;
+      speichern("einstellungen", einst);
+      gymWahl = null;
+      gymAnsicht = null;
+      gymEditId = null;
+    });
     zeigeHeute();
   });
   karte.append(uebernehmen, gymWahlLeiste());

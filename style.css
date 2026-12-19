@@ -2476,40 +2476,56 @@ html::-webkit-scrollbar,
   align-items: center;
   justify-content: center;
   gap: 28px;
-  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  padding: calc(24px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));
   background: var(--hintergrund);
-  transition: opacity 0.2s ease-out;
 }
 
-.rundgang.zu {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.rundgang-skip {
+/* „Zurück“ links oben, „Überspringen“ rechts oben: blenden weich ein und aus, ohne dass etwas springt */
+.rundgang-ecke {
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
-  right: 16px;
   background: none;
   border: none;
   color: var(--text-leise);
   font-size: 15px;
   padding: 8px 10px;
+  transition: opacity 0.25s ease-out;
 }
 
-.rundgang-karte {
+.rundgang-zurueck { left: 14px; }
+.rundgang-skip { right: 14px; }
+
+.rundgang-ecke.weg {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Die Bühne schneidet ab, was seitlich überhängt; die Spur trägt alle Seiten nebeneinander */
+.rundgang-buehne {
   width: 100%;
-  max-width: 420px;
+  overflow: hidden;
+  touch-action: pan-y;          /* senkrecht scrollt das Handy, seitlich ziehen wir selbst */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rundgang-spur {
+  display: flex;
+  will-change: transform;
+}
+
+.rundgang-seite {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  padding: 0 28px;
   text-align: center;
 }
 
-.rundgang-karte.kommt {
-  animation: rundgang-herein 0.28s ease-out;
-}
-
-@keyframes rundgang-herein {
-  from { opacity: 0; transform: translateX(var(--von, 28px)); }
-  to   { opacity: 1; transform: none; }
+.rundgang-seite h2,
+.rundgang-seite p {
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .rundgang-bild {
@@ -2520,13 +2536,15 @@ html::-webkit-scrollbar,
   color: var(--akzent);
 }
 
-.rundgang-karte h2 {
-  margin: 0 0 12px;
+.rundgang-seite h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
   font-size: 24px;
 }
 
-.rundgang-karte p {
-  margin: 0;
+.rundgang-seite p {
+  margin-top: 0;
+  margin-bottom: 0;
   color: var(--text-leise);
   line-height: 1.5;
 }
@@ -2548,18 +2566,9 @@ html::-webkit-scrollbar,
   background: var(--akzent);
 }
 
-.rundgang-leiste {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  max-width: 420px;
-}
-
-.rundgang-leiste button {
-  flex: 1;
-}
-
 .rundgang-weiter {
+  width: calc(100% - 48px);
+  max-width: 420px;
   background: var(--akzent);
   color: var(--akzent-text);
   font-weight: 600;
@@ -2568,18 +2577,6 @@ html::-webkit-scrollbar,
   padding: 14px;
   font-size: 16px;
 }
-
-/* „Bewegung reduzieren“: nur kurz einblenden, nichts wandert */
-@media (prefers-reduced-motion: reduce) {
-  .rundgang-karte.kommt {
-    animation: rundgang-einblenden 0.15s ease-out;
-  }
-  @keyframes rundgang-einblenden {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-}
-
 
 /* ===== Gym: Startkarte bei leerem Plan ===== */
 .gym-start {

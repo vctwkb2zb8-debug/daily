@@ -1,8 +1,13 @@
 // ===== Rundgang: kurze Einführung beim ersten Öffnen =====
-// Ein paar Karten zum Durchblättern. Ob sie schon gesehen wurden, merkt sich die App
+// Ein paar Seiten zum Durchblättern. Ob sie schon gesehen wurden, merkt sich die App
 // auf dem Gerät (Schlüssel „rundgang-gesehen“). Nichts davon verlässt das Handy.
 // Über Einstellungen → App kann man den Rundgang jederzeit nochmal ansehen.
-// Dieses Programm läuft nach app.js und nutzt dessen Helfer (laden, speichern, symbol).
+// Dieses Programm läuft nach app.js und nutzt dessen Helfer (laden, speichern, symbol)
+// und aus bewegung.js die Werte wenigBewegung und WECHSEL_KURVE.
+//
+// Die Seiten liegen nebeneinander auf einer „Spur“. Die Spur hängt an einer Feder:
+// der Finger zieht sie, beim Loslassen setzt sie sich sanft (ohne Nachwippen) auf die
+// nächste Seite. Man kann jederzeit unterbrechen, die Feder macht dort weiter, wo man ist.
 
 const RUNDGANG_SEITEN = [
   {
@@ -27,8 +32,8 @@ const RUNDGANG_SEITEN = [
   {
     bild: "hantel",
     titel: "Gym",
-    text: "Lege deinen eigenen Trainingsplan an (Plan bearbeiten). Die App merkt sich " +
-      "Gewichte und Wiederholungen, zeigt deinen Fortschritt und stoppt die Satzpause."
+    text: "Lege deinen eigenen Trainingsplan an oder lass dir mit ein paar Fragen einen Beispielplan " +
+      "vorschlagen. Die App merkt sich Gewichte und Wiederholungen und stoppt die Satzpause."
   },
   {
     bild: "herz",
@@ -45,109 +50,244 @@ const RUNDGANG_SEITEN = [
   }
 ];
 
+// Die Feder: Steifigkeit und Dämpfung. Dämpfung = 2·√Steifigkeit heißt „kritisch gedämpft“,
+// die Spur kommt also ohne Überschwingen zur Ruhe.
+const RUNDGANG_STEIFIGKEIT = 300;
+const RUNDGANG_DAEMPFUNG = 2 * Math.sqrt(RUNDGANG_STEIFIGKEIT);
+
 let rundgangOffen = null;   // das gerade geöffnete Fenster (oder null)
 
-// Baut das Fenster auf und zeigt die erste Karte
 function zeigeRundgang() {
   if (rundgangOffen) return;
+  const anzahl = RUNDGANG_SEITEN.length;
 
-  let nr = 0;
+  // ---------- Aufbau ----------
   const fenster = document.createElement("div");
   fenster.className = "rundgang";
   fenster.setAttribute("role", "dialog");
   fenster.setAttribute("aria-modal", "true");
   fenster.setAttribute("aria-label", "Rundgang durch die App");
 
-  const karte = document.createElement("div");
-  karte.className = "rundgang-karte";
+  const zurueck = document.createElement("button");
+  zurueck.className = "rundgang-ecke rundgang-zurueck";
+  zurueck.textContent = "Zurück";
+  const ueberspringen = document.createElement("button");
+  ueberspringen.className = "rundgang-ecke rundgang-skip";
+  ueberspringen.textContent = "Überspringen";
+
+  const buehne = document.createElement("div");
+  buehne.className = "rundgang-buehne";
+  const spur = document.createElement("div");
+  spur.className = "rundgang-spur";
+  const seiten = RUNDGANG_SEITEN.map(function (inhalt) {
+    const seite = document.createElement("div");
+    seite.className = "rundgang-seite";
+    const bild = symbol(inhalt.bild);
+    bild.classList.add("rundgang-bild");
+    const titel = document.createElement("h2");
+    titel.textContent = inhalt.titel;
+    const text = document.createElement("p");
+    text.textContent = inhalt.text;
+    seite.append(bild, titel, text);
+    spur.append(seite);
+    return seite;
+  });
+  buehne.append(spur);
+
   const punkte = document.createElement("div");
   punkte.className = "rundgang-punkte";
   punkte.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < RUNDGANG_SEITEN.length; i++) punkte.append(document.createElement("span"));
+  for (let i = 0; i < anzahl; i++) punkte.append(document.createElement("span"));
 
-  const leiste = document.createElement("div");
-  leiste.className = "rundgang-leiste";
-  const zurueck = document.createElement("button");
-  zurueck.className = "nebenknopf";
-  zurueck.textContent = "Zurück";
   const weiter = document.createElement("button");
   weiter.className = "rundgang-weiter";
-  const ueberspringen = document.createElement("button");
-  ueberspringen.className = "rundgang-skip";
-  ueberspringen.textContent = "Überspringen";
-  leiste.append(zurueck, weiter);
 
-  fenster.append(ueberspringen, karte, punkte, leiste);
+  fenster.append(zurueck, ueberspringen, buehne, punkte, weiter);
 
-  function schliessen() {
-    speichern("rundgang-gesehen", true);
-    document.removeEventListener("keydown", taste);
-    fenster.classList.add("zu");
-    setTimeout(function () { fenster.remove(); }, 200);
-    rundgangOffen = null;
-    zeigeBereich("heute");
+  // ---------- Zustand ----------
+  let nr = 0;            // gewählte Seite
+  let breite = 0;        // Breite der Bühne in Pixeln
+  let x = 0;             // wo die Spur gerade steht (Pixel, 0 = erste Seite, negativ = weiter hinten)
+  let v = 0;             // Geschwindigkeit der Spur (Pixel pro Sekunde)
+  let laeuft = false;    // läuft die Feder gerade?
+  let gezogen = false;   // hält jemand die Spur gerade mit dem Finger?
+  let letzteZeit = 0;
+
+  function ziel() { return -nr * breite; }
+
+  // Zeichnet die Spur an die Stelle x. Entferntere Seiten sind etwas blasser (Tiefe).
+  function zeichne() {
+    spur.style.transform = "translateX(" + x + "px)";
+    seiten.forEach(function (seite, i) {
+      const abstand = breite ? Math.min(1, Math.abs(x + i * breite) / breite) : 0;
+      seite.style.opacity = 1 - 0.7 * abstand;
+    });
+    const naechste = Math.min(anzahl - 1, Math.max(0, Math.round(-x / (breite || 1))));
+    const punktListe = punkte.children;
+    for (let i = 0; i < anzahl; i++) punktListe[i].classList.toggle("aktiv", i === naechste);
   }
 
-  // Zeigt die Karte Nummer n; richtung = 1 (weiter) oder -1 (zurück) bestimmt, woher sie kommt
-  function zeige(n, richtung) {
-    nr = n;
-    const seite = RUNDGANG_SEITEN[n];
-    karte.innerHTML = "";
-    const bild = symbol(seite.bild);
-    bild.classList.add("rundgang-bild");
-    const titel = document.createElement("h2");
-    titel.textContent = seite.titel;
-    const text = document.createElement("p");
-    text.textContent = seite.text;
-    karte.append(bild, titel, text);
-
-    // kurz von der Seite hereinschieben (nur transform/opacity, bei „Bewegung reduzieren“ nur einblenden)
-    karte.style.setProperty("--von", (richtung * 28) + "px");
-    karte.classList.remove("kommt");
-    void karte.offsetWidth;          // Browser die Änderung bemerken lassen, damit die Animation neu startet
-    karte.classList.add("kommt");
-
-    const punktListe = punkte.children;
-    for (let i = 0; i < punktListe.length; i++) punktListe[i].classList.toggle("aktiv", i === n);
-    zurueck.classList.toggle("versteckt", n === 0);
-    const letzte = n === RUNDGANG_SEITEN.length - 1;
+  // Ränder, Knopf-Text und Bedienhilfen passend zur gewählten Seite
+  function aktualisiereLeiste() {
+    const letzte = nr === anzahl - 1;
     weiter.textContent = letzte ? "Los geht’s" : "Weiter";
-    ueberspringen.classList.toggle("versteckt", letzte);
+    zurueck.classList.toggle("weg", nr === 0);
+    ueberspringen.classList.toggle("weg", letzte);
+    seiten.forEach(function (seite, i) {
+      seite.setAttribute("aria-hidden", i === nr ? "false" : "true");
+      seite.inert = i !== nr;
+    });
+  }
+
+  // Ein Schritt der Feder (dt = Sekunden seit dem letzten Bild)
+  function schritt(jetzt) {
+    if (gezogen) { laeuft = false; return; }
+    const dt = Math.min(0.032, (jetzt - letzteZeit) / 1000);
+    letzteZeit = jetzt;
+    const beschleunigung = -RUNDGANG_STEIFIGKEIT * (x - ziel()) - RUNDGANG_DAEMPFUNG * v;
+    v += beschleunigung * dt;
+    x += v * dt;
+    if (Math.abs(x - ziel()) < 0.3 && Math.abs(v) < 4) {
+      x = ziel();
+      v = 0;
+      laeuft = false;
+      zeichne();
+      return;
+    }
+    zeichne();
+    requestAnimationFrame(schritt);
+  }
+
+  function starteFeder() {
+    if (laeuft) return;
+    laeuft = true;
+    letzteZeit = performance.now();
+    requestAnimationFrame(schritt);
+  }
+
+  // Zu einer Seite gehen. Bei „Bewegung reduzieren“ kein Gleiten, nur kurz einblenden.
+  function geheZu(neu) {
+    neu = Math.min(anzahl - 1, Math.max(0, neu));
+    if (neu === nr) { starteFeder(); return; }
+    nr = neu;
+    aktualisiereLeiste();
+    if (wenigBewegung.matches) {
+      x = ziel();
+      v = 0;
+      zeichne();
+      spur.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: WECHSEL_KURVE });
+    } else {
+      starteFeder();
+    }
+  }
+
+  function schliessen() {
+    if (rundgangOffen !== fenster) return;
+    rundgangOffen = null;
+    speichern("rundgang-gesehen", true);
+    document.removeEventListener("keydown", taste);
+    window.removeEventListener("resize", neuMessen);
+    fenster.inert = true;
+    zeigeBereich("heute");
+    const weg = wenigBewegung.matches
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }];
+    fenster.animate(weg, { duration: wenigBewegung.matches ? 160 : 300, easing: WECHSEL_KURVE, fill: "forwards" })
+      .onfinish = function () { fenster.remove(); };
   }
 
   function vor() {
-    if (nr === RUNDGANG_SEITEN.length - 1) schliessen();
-    else zeige(nr + 1, 1);
+    if (nr === anzahl - 1) schliessen();
+    else geheZu(nr + 1);
   }
-  function zurueckGehen() {
-    if (nr > 0) zeige(nr - 1, -1);
-  }
+
   function taste(ereignis) {
     if (ereignis.key === "ArrowRight") vor();
-    else if (ereignis.key === "ArrowLeft") zurueckGehen();
+    else if (ereignis.key === "ArrowLeft") geheZu(nr - 1);
     else if (ereignis.key === "Escape") schliessen();
   }
 
+  function neuMessen() {
+    breite = buehne.clientWidth;
+    x = ziel();
+    v = 0;
+    zeichne();
+  }
+
+  // ---------- Bedienen ----------
   weiter.addEventListener("click", vor);
-  zurueck.addEventListener("click", zurueckGehen);
+  zurueck.addEventListener("click", function () { geheZu(nr - 1); });
   ueberspringen.addEventListener("click", schliessen);
   document.addEventListener("keydown", taste);
+  window.addEventListener("resize", neuMessen);
 
-  // Wischen: nach links = weiter, nach rechts = zurück
-  let startX = null;
-  fenster.addEventListener("touchstart", function (e) { startX = e.touches[0].clientX; }, { passive: true });
-  fenster.addEventListener("touchend", function (e) {
-    if (startX === null) return;
-    const dx = e.changedTouches[0].clientX - startX;
-    startX = null;
-    if (dx < -50) vor();
-    else if (dx > 50) zurueckGehen();
+  // Mit dem Finger (oder der Maus) ziehen. Am Anfang und Ende gibt die Spur nur zäh nach.
+  let startX = 0, startPos = 0, letzteX = 0, letzteT = 0, fingerId = null, schiebt = false;
+  buehne.addEventListener("pointerdown", function (e) {
+    if (fingerId !== null) return;
+    fingerId = e.pointerId;
+    startX = letzteX = e.clientX;
+    letzteT = e.timeStamp;
+    startPos = x;
+    schiebt = false;
   });
+  buehne.addEventListener("pointermove", function (e) {
+    if (e.pointerId !== fingerId) return;
+    const dx = e.clientX - startX;
+    if (!schiebt) {
+      if (Math.abs(dx) < 8) return;     // erst ab ein paar Pixeln gilt es als Ziehen
+      schiebt = true;
+      gezogen = true;
+      buehne.setPointerCapture(fingerId);
+    }
+    let neu = startPos + dx;
+    const links = -(anzahl - 1) * breite;
+    if (neu > 0) neu = neu * 0.35;                       // zäh am Anfang
+    else if (neu < links) neu = links + (neu - links) * 0.35; // zäh am Ende
+    const dt = Math.max(1, e.timeStamp - letzteT) / 1000;
+    v = 0.6 * v + 0.4 * ((e.clientX - letzteX) / dt);    // geglättete Fingergeschwindigkeit
+    letzteX = e.clientX;
+    letzteT = e.timeStamp;
+    x = neu;
+    zeichne();
+  });
+  function loslassen(e) {
+    if (e.pointerId !== fingerId) return;
+    fingerId = null;
+    if (!schiebt) return;
+    schiebt = false;
+    gezogen = false;
+    // Wohin würde die Spur mit dem Schwung laufen? Dort liegt die nächste Seite.
+    const geworfen = x + v * 0.18;
+    // Ein Wisch bringt höchstens eine Seite weiter (wie bei iOS-Seiten), egal wie schnell
+    const nah = Math.round(-geworfen / breite);
+    const neu = Math.min(anzahl - 1, Math.max(0, Math.min(nr + 1, Math.max(nr - 1, nah))));
+    if (neu !== nr) {
+      nr = neu;
+      aktualisiereLeiste();
+    }
+    if (wenigBewegung.matches) {
+      x = ziel();
+      v = 0;
+      zeichne();
+    } else {
+      starteFeder();
+    }
+  }
+  buehne.addEventListener("pointerup", loslassen);
+  buehne.addEventListener("pointercancel", loslassen);
 
+  // ---------- Öffnen: das Fenster setzt sich von leicht größer auf seine Größe ----------
   document.body.append(fenster);
   rundgangOffen = fenster;
-  zeige(0, 1);
-  weiter.focus();
+  neuMessen();
+  aktualisiereLeiste();
+  fenster.animate(
+    wenigBewegung.matches
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "none" }],
+    { duration: wenigBewegung.matches ? 160 : 420, easing: WECHSEL_KURVE });
+  weiter.focus({ preventScroll: true });
 }
 
 // Knopf in den Einstellungen

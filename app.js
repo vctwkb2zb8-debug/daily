@@ -2748,6 +2748,7 @@ function einrichtungKarte() {
   const offen = schritte.filter(function (s) { return !s.fertig; }).length;
   if (offen === 0) return null;
 
+  let karte = null;
   const zeilen = [heuteZeile({
     bild: "stift", label: "Einrichten",
     name: offen === 1 ? "Noch 1 Schritt" : "Noch " + offen + " Schritte"
@@ -2755,12 +2756,37 @@ function einrichtungKarte() {
   for (const s of schritte) zeilen.push(heuteZeile(s));
   zeilen.push(heuteZeile({
     bild: "kreuz", name: "Später",
-    antippen: function () {
-      speichern("einrichtung-weg", true);
-      zeigeHeute();
-    }
+    antippen: function () { einrichtungSchliessen(karte); }
   }));
-  return heuteKarte(zeilen);
+  karte = heuteKarte(zeilen);
+  return karte;
+}
+
+// „Später“: die Karte blendet aus, danach gleiten alle Karten darunter (und der Wochenrückblick)
+// von ihrem alten Platz weich nach oben. Bei „Bewegung reduzieren“ nur kurz einblenden.
+function einrichtungSchliessen(karte) {
+  speichern("einrichtung-weg", true);
+  if (wenigBewegung.matches || !karte.animate) {
+    zeigeHeute();
+    return;
+  }
+  const kaesten = document.getElementById("heute-kaesten");
+  const hoehe = karte.offsetHeight + 10; // 10 = Abstand unter der Karte
+  karte.animate(
+    [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }],
+    { duration: 180, easing: WECHSEL_KURVE, fill: "forwards" }
+  ).onfinish = function () {
+    zeigeHeute();   // baut ohne die Karte neu auf; alles rückt sofort nach oben …
+    const rutschend = Array.from(kaesten.children);
+    for (let e = kaesten.nextElementSibling; e; e = e.nextElementSibling) {
+      if (e.offsetParent !== null) rutschend.push(e);
+    }
+    // … und wird hier wieder an den alten Platz „zurückgeschoben“, um von dort sanft hochzugleiten
+    for (const e of rutschend) {
+      e.animate([{ transform: "translateY(" + hoehe + "px)" }, { transform: "none" }],
+        { duration: 380, easing: WECHSEL_KURVE });
+    }
+  };
 }
 
 function zeigeHeute() {
@@ -3040,7 +3066,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v5";
+const APP_VERSION = "v6";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
