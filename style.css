@@ -1,7 +1,7 @@
 /* ===== Farbpalette =====
    Alle Farben stehen hier an EINER Stelle (sogenannte CSS-Variablen).
    Weiter unten wird nur noch mit var(--name) auf sie verwiesen.
-   Die App ist immer dunkel: fast schwarz, helle Schrift, ein warmer Akzent. */
+   Dunkel: fast schwarz mit weißem Akzent, hell: weiß mit schwarzem Akzent (kein Farbton). */
 :root {
   --hintergrund: #0a0a0a;     /* Seitenhintergrund, passt zum Icon */
   --flaeche: #141414;         /* Karten und Eingabefelder */
@@ -10,7 +10,7 @@
   --text: #ededed;
   --text-leise: #8a8a8a;      /* Nebeninfos wie Datum */
   --text-blass: #555555;      /* Inaktives, Platzhalter */
-  --akzent: #d8c8a2;          /* der einzige Farbton: erledigt, aktiv, Fortschritt */
+  --akzent: #f2f2f2;          /* Akzent: erledigt, aktiv, Fortschritt. Dunkel: fast weiß, hell: schwarz */
   --akzent-text: #0a0a0a;     /* Schrift auf dem Akzent */
   --haken: var(--text);       /* Abhak-Felder (Habits, Gym): weiß im dunklen, schwarz im hellen Modus */
   --haken-text: var(--hintergrund);
@@ -2617,4 +2617,78 @@ html::-webkit-scrollbar,
 
 .gym-start button:disabled {
   opacity: 0.5;
+}
+
+
+/* ===== Gym: Fragebogen für den Beispielplan (gymvorlagen.js) ===== */
+.gym-wahl {
+  text-align: left;
+}
+
+.gym-wahl h3 {
+  margin: 0 0 14px;
+}
+
+.gym-wahl-zaehler {
+  margin: 0 0 4px !important;
+  font-size: 13px;
+}
+
+.gym-wahl .gym-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px 16px;
+  background: var(--flaeche-hell);
+  border: 1px solid var(--rand-stark);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-align: left;
+  font-size: 16px;
+}
+
+.gym-wahl .gym-option span {
+  font-size: 13px;
+  color: var(--text-leise);
+}
+
+.gym-wahl .gym-option.aktiv {
+  border-color: var(--akzent);
+}
+
+.gym-wahl-leiste {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.gym-wahl .gym-wahl-leiste button {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  background: none;
+  border: none;
+  color: var(--text-leise);
+  font-size: 15px;
+  padding: 8px 4px;
+}
+
+.gym-vorschau-name {
+  display: block;
+  margin-top: 14px;
+}
+
+.gym-vorschau-liste {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-leise);
+  font-size: 14px;
+}
+
+.gym-vorschau-hinweis {
+  margin: 16px 0 6px !important;
+  font-size: 13px;
 }

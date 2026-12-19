@@ -7,7 +7,7 @@
 // kümmert sich nur um die Programm-Dateien.
 
 // Name des Lagers. Bei neuen Dateien die Nummer erhöhen, dann räumt er das alte weg.
-const LAGER = "daily-v4";
+const LAGER = "daily-v5";
 
 // Diese Dateien braucht die App, um offline zu laufen
 const DATEIEN = [
@@ -18,6 +18,7 @@ const DATEIEN = [
   "./klimmzug.js",
   "./symbole.js",
   "./body.js",
+  "./gymvorlagen.js",
   "./app.js",
   "./rundgang.js",
   "./manifest.json",

@@ -885,7 +885,7 @@ function gymStartKarte() {
   const titel = document.createElement("h3");
   titel.textContent = "Dein Plan ist noch leer";
   const text = document.createElement("p");
-  text.textContent = "Lege deine Übungen selbst an. Später kannst du auch einen Beispielplan wählen.";
+  text.textContent = "Lege deine Übungen selbst an oder lass dir mit ein paar Fragen einen Beispielplan vorschlagen.";
   const selbst = document.createElement("button");
   selbst.className = "gym-start-knopf";
   selbst.textContent = "Selbst einrichten";
@@ -894,8 +894,8 @@ function gymStartKarte() {
   });
   const beispiel = document.createElement("button");
   beispiel.className = "nebenknopf";
-  beispiel.textContent = "Beispielplan wählen (bald)";
-  beispiel.disabled = true;
+  beispiel.textContent = "Beispielplan wählen";
+  beispiel.addEventListener("click", starteBeispielWahl); // Fragebogen aus gymvorlagen.js
   karte.append(titel, text, selbst, beispiel);
   return karte;
 }
@@ -1095,7 +1095,7 @@ function zeigeGym() {
   hinweis.textContent = "";
 
   if (leer) {
-    liste.append(gymStartKarte());
+    liste.append(gymWahl ? gymWahlKarte() : gymStartKarte());
   } else if (gymBearbeiten) {
     zeigeGymBearbeiten(plan, einheit);
   } else if (plan[einheit].uebungen.length === 0) {
@@ -3040,7 +3040,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v4";
+const APP_VERSION = "v5";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -3070,7 +3070,7 @@ const aktualisierenBalken = fortschrittsKnopf(document.getElementById("app-aktua
 document.getElementById("app-aktualisieren").addEventListener("click", function () {
   if (aktualisierenBalken.laeuft) return; // Doppelklicks gesperrt
   const meldung = document.getElementById("app-aktualisieren-meldung");
-  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
+  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
   const schritte = dateien.length + 2; // + Service Worker abmelden + Lager leeren
   let erledigt = 0;
   let abgebrochen = false; // Nachzügler eines gescheiterten Versuchs dürfen nichts mehr anzeigen

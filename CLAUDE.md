@@ -13,11 +13,12 @@ Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Affirmationen-Text (lag nie im Code, startet leer), Gym-Plan (Start: nur „Dehnen“ in Training A/B), `GYMPLAN1`-Import
 - Mail-Code (`TAGESAPP1`) und „Automatisch laden“ aus dem privaten Repo `garmin-sync` samt GitHub-Schlüssel-Feld
 - Habit-Vorlage ohne „Schiene“ und „Medikamente“; `PLAN.md`, `APP-CODE.md`, `familie/`
+- **Farben:** Akzent ist weiß (dunkel) bzw. schwarz (hell), kein Beige mehr; alles hängt an `--akzent` in `style.css`.
 - **Neu in v3:** Rundgang beim ersten Öffnen (`rundgang.js`, Vermerk `rundgang-gesehen`, wiederholbar in Einstellungen → App) und Karte „Einrichten“ auf „Heute“ (`einrichtungKarte` in `app.js`).
 - Was bleibt: Reiter, Spotify-/Google-Tasten (öffnen nur die Apps), und die **Anzeige-Seite** für Kalender, Wetter, Körperdaten und Strava (liest `mail-daten`, ist ohne Quelle leer). Dort sollen später die Verbindungen mit den eigenen Konten der Freunde andocken (Spotify und Google zuerst, weil ohne Server möglich).
 
 ## Offen (Reihenfolge)
-1. Gym: leerer Start und Startkarte sind fertig (v4). Fehlt: Fragebogen hinter „Beispielplan wählen“ (Ziel, Tage pro Woche, Split, Schwerpunkt) mit Vorlagen-Bibliothek
+1. Gym: leerer Start, Startkarte und Fragebogen mit Beispielplänen sind fertig (v5, `gymvorlagen.js`). **Lernaufgabe für Lars:** die Vorlage `ganzkoerper` dort selbst ausfüllen; solange sie leer ist, wird „Ganzkörper“ im Fragebogen nicht angeboten. Danach prüfen.
 2. Verbindungen mit eigenen Konten (Spotify und Google zuerst)
 3. Feedback-Formular: **hinten angestellt**. Lars legt ein Formular an (z. B. Google Forms) und gibt den Link, die App bekommt nur einen Knopf „Feedback geben“, der es öffnet. Die App selbst schickt nichts.
 
