@@ -25,7 +25,7 @@ const RUNDGANG_SEITEN = [
   {
     bild: "buch",
     titel: "Habits und Tagebuch",
-    text: "Hake deine täglichen Gewohnheiten ab, tippen wechselt zwischen ✓, ½ und leer. " +
+    text: "Lege deine täglichen Gewohnheiten an und hake sie ab, tippen wechselt zwischen ✓, ½ und leer. " +
       "Abends schreibst du im Tagebuch auf, wofür du dankbar bist und was du für dich getan hast. " +
       "Deine Affirmationen stehen oben im Tagebuch."
   },
@@ -45,7 +45,7 @@ const RUNDGANG_SEITEN = [
     bild: "daten",
     titel: "Zuerst einrichten",
     text: "Auf „Heute“ steht eine Karte „Einrichten“: Affirmationen eintragen, " +
-      "Habits anpassen, Gym-Plan anlegen und deine Ziele und Weckzeit festlegen. Sichere deine Daten ab und zu in den Einstellungen unter Daten, " +
+      "Habits anlegen, Gym-Plan anlegen und deine Ziele und Weckzeit festlegen. Sichere deine Daten ab und zu in den Einstellungen unter Daten, " +
       "denn sie liegen nur hier auf dem Handy."
   }
 ];

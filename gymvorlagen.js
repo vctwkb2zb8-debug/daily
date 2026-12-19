@@ -236,7 +236,7 @@ function gymFragen() {
 // Baut die Karte für den aktuellen Schritt (wird von zeigeGym im leeren Gym eingesetzt)
 function gymWahlKarte() {
   const karte = document.createElement("div");
-  karte.className = "gym-start gym-wahl";
+  karte.className = "start-karte gym-wahl";
 
   if (gymWahl.schritt >= 4) {
     gymVorschau(karte);
@@ -337,7 +337,7 @@ function gymVorschau(karte) {
 
   const uebernehmen = document.createElement("button");
   uebernehmen.type = "button";
-  uebernehmen.className = "gym-start-knopf";
+  uebernehmen.className = "start-knopf";
   uebernehmen.textContent = "Plan übernehmen";
   uebernehmen.addEventListener("click", function () {
     gymWahlWechsel(1, function () {

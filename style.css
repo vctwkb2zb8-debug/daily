@@ -2578,8 +2578,8 @@ html::-webkit-scrollbar,
   font-size: 16px;
 }
 
-/* ===== Gym: Startkarte bei leerem Plan ===== */
-.gym-start {
+/* ===== Startkarte bei leerem Bereich (Gym-Plan, Habits) ===== */
+.start-karte {
   background: var(--flaeche);
   border: 1px solid var(--rand);
   border-radius: 18px;
@@ -2587,22 +2587,22 @@ html::-webkit-scrollbar,
   text-align: center;
 }
 
-.gym-start h3 {
+.start-karte h3 {
   margin: 0 0 8px;
 }
 
-.gym-start p {
+.start-karte p {
   margin: 0 0 18px;
   color: var(--text-leise);
 }
 
-.gym-start button {
+.start-karte button {
   display: block;
   width: 100%;
   margin-top: 10px;
 }
 
-.gym-start-knopf {
+.start-knopf {
   background: var(--akzent);
   color: var(--akzent-text);
   font-weight: 600;
@@ -2612,7 +2612,7 @@ html::-webkit-scrollbar,
   font-size: 16px;
 }
 
-.gym-start button:disabled {
+.start-karte button:disabled {
   opacity: 0.5;
 }
 

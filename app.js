@@ -122,48 +122,22 @@ for (const knopf of document.querySelectorAll(".zu-heute")) {
 //                        "x" = erledigt, "/" = teilweise, fehlt = nicht gemacht
 //   "happy":             Glücks-Rating pro Tag, z. B. { "2026-10-16": 7.5 }
 
-const HABIT_VORLAGE = [
-  { id: "aufstehen", name: "Früh aufstehen" },
-  { id: "affirmationen", name: "Affirmationen" },
-  { id: "fruehstueck", name: "Frühstück" },
-  { id: "lernen", name: "1 h Lernen" },
-  { id: "kein-handy", name: "Kein Handy 1 h nach Aufstehen" },
-  { id: "mittagessen", name: "Mittagessen" },
-  { id: "abendessen", name: "Abendessen" },
-  { id: "reflektieren", name: "Reflektieren" },
-  { id: "achtsamkeit", name: "Achtsamkeit" },
-  { id: "dehnen", name: "Dehnen/Haltung" },
-  { id: "lesen", name: "Lesen" },
-  { id: "sozial", name: "Sozial" },
-  { id: "laufen", name: "Laufen" },
-  { id: "schwimmen", name: "Schwimmen" },
-  { id: "krafttraining", name: "Krafttraining" }
-];
+// Der Start ist leer: jeder legt seine Habits selbst an.
+const HABIT_VORLAGE = [];
 
-// Einmalige Umstellung: die alten Startpunkte (Sport, Mahlzeiten, Dehnen) durch die
-// Vorlage ersetzen. Selbst hinzugefügte Punkte (id beginnt mit "p") bleiben erhalten.
-if (!laden("habits-vorlage-eingerichtet", false)) {
-  const altePunkte = laden("checkliste-punkte", []);
-  const eigene = altePunkte.filter(function (p) { return p.id.startsWith("p"); });
-  speichern("checkliste-punkte", HABIT_VORLAGE.concat(eigene));
-  speichern("habits-vorlage-eingerichtet", true);
-  speichern("habits-morgen-ergaenzt", true); // die Vorlage enthält die Morgen-Habits schon
-}
+// Manche Habits hängen mit Funktionen der App zusammen (Sportziele zählen „laufen“ und „dehnen“,
+// das Gym hakt „krafttraining“ und „dehnen“ ab, „Heute gelesen“ hakt „affirmationen“ ab).
+// Legt jemand ein Habit mit so einem Namen an, bekommt es die feste id und ist damit verbunden.
+const HABIT_FESTE_IDS = {
+  "laufen": "laufen", "dehnen": "dehnen", "dehnen/haltung": "dehnen", "mobility": "dehnen",
+  "krafttraining": "krafttraining", "kraft": "krafttraining",
+  "schwimmen": "schwimmen", "affirmationen": "affirmationen"
+};
 
-// Einmalige Ergänzung (16.10.2026): „Aufstehen 8:00“ ganz oben und „1 h Lernen“
-// nach „Frühstück“ einfügen – für alle, die die Vorlage schon vorher hatten.
-if (!laden("habits-morgen-ergaenzt", false)) {
-  const habits = laden("checkliste-punkte", HABIT_VORLAGE);
-  const hat = function (id) { return habits.some(function (h) { return h.id === id; }); };
-  if (!hat("aufstehen")) {
-    habits.unshift({ id: "aufstehen", name: "Früh aufstehen" }); // unshift = vorne einfügen
-  }
-  if (!hat("lernen")) {
-    const nachFruehstueck = habits.findIndex(function (h) { return h.id === "fruehstueck"; }) + 1;
-    habits.splice(nachFruehstueck, 0, { id: "lernen", name: "1 h Lernen" }); // splice = an Stelle einfügen
-  }
-  speichern("checkliste-punkte", habits);
-  speichern("habits-morgen-ergaenzt", true);
+function habitIdFuerName(name, habits) {
+  const fest = HABIT_FESTE_IDS[name.trim().toLowerCase()];
+  if (fest && !habits.some(function (h) { return h.id === fest; })) return fest;
+  return "p" + Date.now(); // Date.now() = eindeutige Zahl
 }
 
 function ladeHabits() {
@@ -252,6 +226,14 @@ function zeigeHabits() {
     liste.append(zeile);
   }
 
+  // Noch keine Habits (und nicht gerade am Bearbeiten): nur die Startkarte zeigen
+  const anzahl = ladeHabits().length;
+  const leer = anzahl === 0 && !liste.classList.contains("bearbeiten-modus");
+  document.getElementById("habit-start").classList.toggle("versteckt", !leer);
+  document.getElementById("habit-tipp").classList.toggle("versteckt", anzahl === 0);
+  document.getElementById("habits-bearbeiten-knopf").classList.toggle("versteckt", leer);
+  document.getElementById("habits-verlauf").classList.toggle("versteckt", anzahl === 0);
+
   zeigeHappy();
   if (document.getElementById("habits-verlauf").open) zeigeHabitVerlauf();
 }
@@ -272,7 +254,7 @@ function verschiebeHabit(id, richtung) {
 
 function fuegeHabitHinzu(name) {
   const habits = ladeHabits();
-  habits.push({ id: "p" + Date.now(), name: name }); // Date.now() = eindeutige Zahl
+  habits.push({ id: habitIdFuerName(name, habits), name: name });
   speichern("checkliste-punkte", habits);
   zeigeHabits();
 }
@@ -305,7 +287,6 @@ function entferneHabit(id) {
 
 // Knopf „Habits bearbeiten“: blendet ✏️/✕ und das Hinzufügen-Formular ein und aus
 document.getElementById("habits-bearbeiten-knopf").addEventListener("click", function () {
-  speichern("einrichtung-habits", true); // zählt für die Karte „Einrichten“ auf „Heute“
   const liste = document.getElementById("habit-liste");
   liste.classList.toggle("bearbeiten-modus");
   document.getElementById("habit-neu").classList.toggle("versteckt");
@@ -313,6 +294,12 @@ document.getElementById("habits-bearbeiten-knopf").addEventListener("click", fun
   const offen = liste.classList.contains("bearbeiten-modus");
   this.textContent = offen ? "Fertig" : "Habits bearbeiten";
   this.classList.toggle("offen", offen);   // Aussehen im CSS: gefüllt, solange man bearbeitet
+  zeigeHabits();                           // leere Liste: Startkarte ein- oder ausblenden
+});
+
+// Startkarte „Erstes Habit anlegen“ öffnet denselben Bearbeiten-Modus
+document.getElementById("habit-start-knopf").addEventListener("click", function () {
+  document.getElementById("habits-bearbeiten-knopf").click();
 });
 
 document.getElementById("habit-neu").addEventListener("submit", function (ereignis) {
@@ -881,13 +868,13 @@ function gymPlanLeer(plan) {
 // Startkarte im leeren Gym-Reiter: Selbst einrichten oder (bald) einen Beispielplan wählen
 function gymStartKarte() {
   const karte = document.createElement("div");
-  karte.className = "gym-start";
+  karte.className = "start-karte";
   const titel = document.createElement("h3");
   titel.textContent = "Dein Plan ist noch leer";
   const text = document.createElement("p");
   text.textContent = "Lege deine Übungen selbst an oder lass dir mit ein paar Fragen einen Beispielplan vorschlagen.";
   const selbst = document.createElement("button");
-  selbst.className = "gym-start-knopf";
+  selbst.className = "start-knopf";
   selbst.textContent = "Selbst einrichten";
   selbst.addEventListener("click", function () {
     document.getElementById("gym-bearbeiten-knopf").click();
@@ -2538,6 +2525,7 @@ function zeigeWochenrueckblick() {
     return h.name + ": " + zaehleHabit(h.id, montag, bis) + "/" + tageGesamt +
       (halb > 0 ? " (+" + halb + "× ½)" : "");
   });
+  if (habitZeilen.length === 0) habitZeilen.push("Noch keine Habits angelegt");
   inhalt.append(habitsTitel, eintragsListe(habitZeilen));
 
   // Reflexion: pro Woche gespeichert
@@ -2760,7 +2748,7 @@ function mailMorgenKarte() {
 // --- Startseite zusammenbauen ---
 
 // Mindestanforderungen am Tag: Ist all das abgehakt, wird der Habits-Kasten grün.
-const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "affirmationen"];
+const MINDEST_STANDARD = [];   // leer = alle Habits zählen, bis jemand Mindest-Habits wählt
 
 // --- Karte „Einrichten“ auf Heute ---
 // Hilft beim Start: ein paar Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
@@ -2784,9 +2772,9 @@ function einrichtungKarte() {
       }
     },
     {
-      bild: "habits", name: "Habits anpassen",
-      unter: ["Deine täglichen Gewohnheiten ändern"],
-      fertig: laden("einrichtung-habits", false),
+      bild: "habits", name: "Habits anlegen",
+      unter: ["Deine täglichen Gewohnheiten"],
+      fertig: ladeHabits().length > 0,
       antippen: function () {
         zeigeBereich("habits");
         if (!document.getElementById("habit-liste").classList.contains("bearbeiten-modus")) {
@@ -2896,11 +2884,13 @@ function zeigeHeute() {
   const mindest = habits.filter(function (h) { return mindestIds.includes(h.id); });
   const gezaehlt = mindest.length ? mindest : habits;
   const erledigt = gezaehlt.filter(function (h) { return tagHabits[h.id] === "x"; }).length;
-  if (kastenAn("habits")) aufgaben.push(heuteZeile({
-    bild: "habits", name: "Habits",
-    wert: erledigt + " von " + gezaehlt.length,
-    fertig: erledigt === gezaehlt.length, bereich: "habits"
-  }));
+  if (kastenAn("habits")) aufgaben.push(habits.length === 0
+    ? heuteZeile({ bild: "habits", name: "Habits einrichten", unter: ["Noch keine Habits angelegt"], bereich: "habits" })
+    : heuteZeile({
+        bild: "habits", name: "Habits",
+        wert: erledigt + " von " + gezaehlt.length,
+        fertig: erledigt === gezaehlt.length, bereich: "habits"
+      }));
 
   // Gym: wenn heute trainiert wurde, oder wenn das Wochenziel noch nicht erreicht ist
   const kraftTage = kraftTageDieseWoche();
@@ -2992,8 +2982,7 @@ const BACKUP_SCHLUESSEL = [
   "gym-plan", "gym", "gym-start", "gym-review-ok",
   "einstellungen", "wecker", "name", "mail-daten", "todos",
   // kleine Merker, damit einmalige Umstellungen nach dem Einspielen nicht erneut laufen
-  "habits-vorlage-eingerichtet", "habits-morgen-ergaenzt", "tagebuch-bereinigt",
-  "einrichtung-habits", "einrichtung-weg", "rundgang-gesehen"
+  "tagebuch-bereinigt", "einrichtung-weg", "rundgang-gesehen"
 ];
 
 // Wann zuletzt gesichert wurde („backup-um“, Millisekunden). Steht absichtlich nicht im
@@ -3152,7 +3141,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v8";
+const APP_VERSION = "v9";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
