@@ -1,0 +1,33 @@
+# Daily – Kopie der Tages-App für Freunde
+
+## Herkunft
+Dies ist eine **Kopie** von Lars' eigener Tages-App (Ordner `tages-app`, Repo `vctwkb2zb8-debug/tages-app`), Stand v41, mit frischem Git-Verlauf. **Die Original-App bleibt unangetastet: nichts darin ändern, nichts dorthin pushen.** Dieser Ordner hat ein eigenes Repo (`daily`).
+
+## Ziel
+Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
+- Start-Rundgang beim ersten Öffnen
+- nur noch Funktionen, die für alle passen
+- Persönliches von Lars raus: Garmin/Body, Spotify, Mail-Code, Gym-Plan-Import, Abruf aus `garmin-sync` (`AUTO_ORDNER`), `familie/`
+
+Bis dahin darf das alles noch im Code stehen (so mit Lars abgesprochen).
+
+## Unterschiede zum Original
+- Name **Daily**: `manifest.json`, `<title>` in `index.html`
+- Cache-Name **`daily-vN`** in `service-worker.js` (`LAGER`), bewusst **nicht** `tages-app-…`: Auf derselben Adresse (`vctwkb2zb8-debug.github.io`) räumt der Service Worker sonst die Lager der anderen App weg
+- `APP_VERSION` in `app.js` muss mit `LAGER` übereinstimmen (beide bei jeder Änderung erhöhen), Zählung beginnt neu bei **v1**
+- Backup-Dateien heißen `daily-backup-….json`, Kennung `app: "daily"`, sie passen nicht zu Backups der Tages-App
+- Achtung: Der Handy-Speicher (localStorage) gilt pro Adresse. Auf Lars' eigenem Handy dieselben Schlüssel wie die Tages-App, also dort **nicht** öffnen (Daten würden sich mischen). Zum Testen nur `http://localhost:8000`.
+
+## Regeln (wie im Original)
+- Reines HTML, CSS, JavaScript. Kein Framework, kein Build-Schritt, keine Pakete, keine CDNs.
+- Alle Daten nur lokal auf dem Gerät, keine Analytics, kein Tracking.
+- Der Code ist **öffentlich**: niemals persönliche Inhalte, Testdaten aus echten Daten, Schlüssel oder Import-Codes ins Repo.
+- Datum als lokales `JJJJ-MM-TT`. Kommentare und Commit-Nachrichten auf Deutsch, kurz und klar.
+- Commits als `343493141+vctwkb2zb8-debug@users.noreply.github.com` (private Mailadresse nicht veröffentlichen).
+- Testen: `.claude/launch.json` startet `python -m http.server 8000`, Tab immer auf `http://localhost:8000`.
+- Neue Programm-Datei: in `service-worker.js` (`DATEIEN`) und in die Liste im „App aktualisieren“-Knopf eintragen.
+
+## Lernmodus
+Lars lernt programmieren. Jeden Schritt kurz und einfach erklären (Deutsch), Antworten kurz halten, jede Antwort mit einem kurzen Kasten „💡 Worum geht's?“ beginnen. Kleine Teile darf Lars selbst schreiben, danach prüfen und erst loben. Kleine Commits.
+
+Die ausführliche Beschreibung aller Funktionen steht im Original (`tages-app/CLAUDE.md`); `PLAN.md` und `APP-CODE.md` stammen von dort.
