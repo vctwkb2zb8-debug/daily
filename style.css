@@ -1589,7 +1589,6 @@ button.heute-zeile:active {
 }
 
 /* Aufklappbare Bereiche: Plan-Import, Verlauf importieren, Affirmationen bearbeiten */
-#gym-import,
 #import {
   margin-top: 16px;
   padding: 12px 14px;
@@ -1598,13 +1597,11 @@ button.heute-zeile:active {
   border-radius: var(--radius);
 }
 
-#gym-import summary,
 #import summary {
   cursor: pointer;
   color: var(--text-leise);
 }
 
-#gym-import-uebernehmen,
 #import-uebernehmen,
 #mailcode-uebernehmen {
   background: var(--akzent);
@@ -1618,8 +1615,7 @@ button.heute-zeile:active {
 
 
 /* Symbole für Knöpfe ohne eigene Klasse: „Prüfen“ = Haken, „Aus Mail einfügen“ = Plus */
-#import-pruefen,
-#gym-import-pruefen {
+#import-pruefen {
   --knopf-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
 }
 

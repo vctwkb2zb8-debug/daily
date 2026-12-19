@@ -851,8 +851,16 @@ zeigeAffirmationen();
 const GYM_WDH_MIN = 6;               // darunter: Gewicht reduzieren
 const GYM_WDH_ZIEL = 10;             // alle Sätze so viele: Gewicht erhöhen
 const GYM_EINHEITEN = ["A", "B", "C"];   // alle möglichen Einheiten
-const GYM_IMPORT_EINHEITEN = ["A", "B"];  // der Import-Code (GYMPLAN1) kennt nur A und B
-const GYM_START = "2026-10-26";      // Montag der Woche 1 (für die Erinnerung ans Plan-Überprüfen)
+// Montag der Woche 1 (für die Erinnerung ans Plan-Überprüfen): der Montag der Woche,
+// in der jemand den Gym-Reiter zum ersten Mal ansieht. Wird einmal gemerkt.
+function gymStart() {
+  let start = laden("gym-start", null);
+  if (!start) {
+    start = montagVon(heute());
+    speichern("gym-start", start);
+  }
+  return start;
+}
 const GYM_BLOCK_WOCHEN = 4;          // nach 4 Wochen erinnert die App ans Überprüfen des Plans
 const GYM_KG_ARTEN = ["kg", "kg je Hand", "kg Scheiben gesamt", "nur Wdh.", "nur abhaken"];
 
@@ -861,48 +869,13 @@ function gymUebung(id, name, kgArt) {
 }
 
 const GYM_STANDARD_PLAN = {
-  A: { name: "Gym A", untertitel: "Push + Beine", uebungen: [
-    gymUebung("beinpresse", "Beinpresse"),
-    gymUebung("hip-thrust", "Hip Thrust", "kg Scheiben gesamt"),
-    gymUebung("beinstrecker", "Beinstrecker"),
-    gymUebung("brustpresse", "Brustpresse"),
-    gymUebung("schulterpresse", "Schulterpresse (Kurzhanteln)", "kg je Hand"),
-    gymUebung("seitheben", "Seitheben", "kg je Hand"),
-    gymUebung("trizeps-kabel", "Trizepsdrücken (Kabel)"),
-    gymUebung("pec-fly", "Pec Fly"),
+  A: { name: "Training A", untertitel: "", uebungen: [
     gymUebung("dehnen", "Dehnen", "nur abhaken")
   ] },
-  B: { name: "Gym B", untertitel: "Pull + Beine", uebungen: [
-    gymUebung("beinbeuger", "Beinbeuger (Prone Leg Curl)"),
-    gymUebung("huefte-abduktion", "Hüftabduktion"),
-    gymUebung("huefte-adduktion", "Hüftadduktion"),
-    gymUebung("wadenheben", "Wadenheben"),
-    gymUebung("latzug", "Latzug"),
-    gymUebung("seated-row", "Seated Row"),
-    gymUebung("rear-delt", "Rear Delt"),
-    gymUebung("incline-curls", "Incline Curls", "kg je Hand"),
-    gymUebung("hammer-curls", "Hammer Curls", "kg je Hand"),
+  B: { name: "Training B", untertitel: "", uebungen: [
     gymUebung("dehnen", "Dehnen", "nur abhaken")
   ] }
 };
-
-// Einmalige Ergänzung (26.10.2026): „Dehnen“ als abhakbare Übung am Ende von Gym A und B,
-// auch in einem Plan, der schon auf dem Handy gespeichert ist. Wer Dehnen später löscht,
-// bekommt es nicht wieder zurück.
-if (!laden("gym-dehnen-ergaenzt", false)) {
-  const gespeichert = laden("gym-plan", null);
-  if (gespeichert) {
-    for (const einheit of GYM_IMPORT_EINHEITEN) {
-      if (!gespeichert[einheit]) continue;
-      const uebungen = gespeichert[einheit].uebungen;
-      if (!uebungen.some(function (u) { return u.id === "dehnen"; })) {
-        uebungen.push(gymUebung("dehnen", "Dehnen", "nur abhaken"));
-      }
-    }
-    speichern("gym-plan", gespeichert);
-  }
-  speichern("gym-dehnen-ergaenzt", true);
-}
 
 let gymBearbeiten = false;   // Plan-bearbeiten-Modus an?
 let gymEditId = null;        // welche Übung gerade im Formular ist ("neu" = neue Übung)
@@ -1083,7 +1056,6 @@ function zeigeGym() {
   const bearbeitenKnopf = document.getElementById("gym-bearbeiten-knopf");
   bearbeitenKnopf.textContent = gymBearbeiten ? "Fertig" : "Plan bearbeiten";
   bearbeitenKnopf.classList.toggle("offen", gymBearbeiten);
-  document.getElementById("gym-import").classList.toggle("versteckt", !gymBearbeiten);
 
   zeigeGymEinheiten(plan, einheit);
   zeigeGymInfo();
@@ -1568,110 +1540,6 @@ document.getElementById("gym-bearbeiten-knopf").addEventListener("click", functi
   weicherWechsel(document.getElementById("gym-uebungen"), this, zeigeGym, gymBearbeiten ? 1 : -1);
 });
 
-
-// --- Plan und Training importieren ---
-// Der Import-Code (beginnt mit GYMPLAN1.) enthält Plan, Startgewichte und bisherige Trainings.
-// So stehen deine Gewichte nie im öffentlichen Code, sondern kommen nur auf dein Gerät.
-
-// Prüft und säubert den Inhalt des Codes. Wirft einen Fehler, wenn etwas nicht passt.
-function bereinigeGymImport(daten) {
-  if (!daten || daten.v !== 1 || !daten.plan) throw new Error("Kein Gym-Code");
-  const sauber = { plan: {}, training: {} };
-
-  for (const einheit of GYM_IMPORT_EINHEITEN) {
-    const roh = daten.plan[einheit];
-    if (!roh || !Array.isArray(roh.uebungen)) throw new Error("Einheit " + einheit + " fehlt");
-    sauber.plan[einheit] = {
-      name: String(roh.name || "Gym " + einheit),
-      untertitel: String(roh.untertitel || ""),
-      uebungen: roh.uebungen.map(function (u) {
-        if (!u || !u.id || !u.name) throw new Error("Übung ohne Namen");
-        return {
-          id: String(u.id),
-          name: String(u.name),
-          einheit: GYM_KG_ARTEN.includes(u.einheit) ? u.einheit : "kg",
-          start: typeof u.start === "number" ? u.start : null
-        };
-      })
-    };
-  }
-
-  // „Dehnen“ gehört zu jeder Einheit; fehlt es im Code, wird es angehängt
-  for (const einheit of GYM_IMPORT_EINHEITEN) {
-    const uebungen = sauber.plan[einheit].uebungen;
-    if (!uebungen.some(function (u) { return u.id === "dehnen"; })) {
-      uebungen.push(gymUebung("dehnen", "Dehnen", "nur abhaken"));
-    }
-  }
-
-  for (const datum in daten.training || {}) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) continue;
-    const tag = daten.training[datum];
-    const saetze = {};
-    for (const id in tag.saetze || {}) {
-      saetze[id] = tag.saetze[id].map(function (s) {
-        return s && s.wdh > 0 ? { kg: typeof s.kg === "number" ? s.kg : null, wdh: Number(s.wdh) } : null;
-      });
-    }
-    sauber.training[datum] = { einheit: GYM_EINHEITEN.includes(tag.einheit) ? tag.einheit : null, saetze: saetze };
-  }
-  return sauber;
-}
-
-let gymImportErgebnis = null; // merkt sich das Ergebnis zwischen „Prüfen“ und „Übernehmen“
-
-document.getElementById("gym-import-pruefen").addEventListener("click", function () {
-  const meldung = document.getElementById("gym-import-meldung");
-  const uebernehmen = document.getElementById("gym-import-uebernehmen");
-  try {
-    const daten = leseCode(document.getElementById("gym-import-text").value, "GYMPLAN1.");
-    gymImportErgebnis = bereinigeGymImport(daten);
-    const p = gymImportErgebnis.plan;
-    const tage = Object.keys(gymImportErgebnis.training);
-    meldung.textContent = "Erkannt: " + p.A.name + " mit " + p.A.uebungen.length + " Übungen, " +
-      p.B.name + " mit " + p.B.uebungen.length + " Übungen, " + tage.length +
-      (tage.length === 1 ? " Trainingstag" : " Trainingstage") +
-      (tage.length > 0 ? " (" + tage.map(punktDatum).join(", ") + ")" : "") +
-      ". Schon gemachte Sätze in der App bleiben erhalten.";
-    uebernehmen.classList.remove("versteckt");
-  } catch (fehler) {
-    meldung.textContent = "Das konnte ich nicht lesen. Bitte den ganzen Code ab „GYMPLAN1.“ einfügen.";
-    uebernehmen.classList.add("versteckt");
-  }
-});
-
-document.getElementById("gym-import-uebernehmen").addEventListener("click", function () {
-  if (laden("gym-plan", null) && !confirm("Dein bisheriger Plan wird durch den importierten ersetzt. Fortfahren?")) return;
-  speichereGymPlan(gymImportErgebnis.plan);
-
-  const gym = laden("gym", {});
-  for (const datum in gymImportErgebnis.training) {
-    const neu = gymImportErgebnis.training[datum];
-    const tag = gym[datum] || { einheit: neu.einheit, saetze: {} };
-    tag.saetze = tag.saetze || {};
-    tag.einheit = tag.einheit || neu.einheit;
-    for (const id in neu.saetze) {
-      const schonDa = (tag.saetze[id] || []).some(gymSatzGemacht);
-      if (!schonDa) tag.saetze[id] = neu.saetze[id]; // Eigene Einträge in der App haben Vorrang
-    }
-    gym[datum] = tag;
-  }
-  speichern("gym", gym);
-
-  // Importierte Trainingstage haken auch das Habit „Krafttraining“ ab
-  for (const datum in gymImportErgebnis.training) {
-    if (gymTrainiert(datum) && !habitTag(datum)["krafttraining"]) setzeHabit(datum, "krafttraining", "x");
-  }
-
-  document.getElementById("gym-import-meldung").textContent = "Fertig importiert";
-  document.getElementById("gym-import-uebernehmen").classList.add("versteckt");
-  document.getElementById("gym-import-text").value = "";
-  zeigeHabits();
-  zeigeGym();
-  zeigeHeute();
-});
-
-
 // --- Fortschritt: Plan-Ring, Gesamtkurve, Linie pro Übung ---
 // Für jede Übung: Kraftwert beim ersten Training = Startwert (0 %).
 // Gesamtkurve: pro Trainingstag der Durchschnitt aller dort trainierten Übungen in % seit Start.
@@ -1830,8 +1698,8 @@ function zeigeGymFortschritt() {
   inhalt.append(ringZeile);
 
   // Nach 4 Wochen: Erinnerung, den Plan zu überprüfen (bis du sie wegtippst)
-  const blockNr = Math.max(0, Math.floor(tageZwischen(GYM_START, heute()) / (7 * GYM_BLOCK_WOCHEN)));
-  const blockStart = verschiebeTag(GYM_START, blockNr * 7 * GYM_BLOCK_WOCHEN);
+  const blockNr = Math.max(0, Math.floor(tageZwischen(gymStart(), heute()) / (7 * GYM_BLOCK_WOCHEN)));
+  const blockStart = verschiebeTag(gymStart(), blockNr * 7 * GYM_BLOCK_WOCHEN);
   const pruefDatum = verschiebeTag(blockStart, 7 * GYM_BLOCK_WOCHEN - 3); // Freitag der letzten Woche
   if (heute() >= pruefDatum && laden("gym-review-ok", -1) < blockNr) {
     const pruefen = document.createElement("p");
@@ -3211,10 +3079,10 @@ function zeigeHeute() {
 const BACKUP_SCHLUESSEL = [
   "checkliste-punkte", "habits-tage", "happy", "mindest-habits", "sport-ziele",
   "tagebuch", "affirmationen-text", "wochen-reflexion",
-  "gym-plan", "gym", "gym-review-ok",
+  "gym-plan", "gym", "gym-start", "gym-review-ok",
   "einstellungen", "wecker", "name", "mail-daten", "todos",
   // kleine Merker, damit einmalige Umstellungen nach dem Einspielen nicht erneut laufen
-  "habits-vorlage-eingerichtet", "habits-morgen-ergaenzt", "gym-dehnen-ergaenzt", "tagebuch-bereinigt"
+  "habits-vorlage-eingerichtet", "habits-morgen-ergaenzt", "tagebuch-bereinigt"
 ];
 
 // Wann zuletzt gesichert wurde („backup-um“, Millisekunden). Steht absichtlich nicht im
