@@ -1084,6 +1084,11 @@ function zeigeGym() {
   const leer = gymPlanLeer(plan) && !gymBearbeiten;
   bearbeitenKnopf.classList.toggle("versteckt", leer);
 
+  // Fortschritt und Verlauf gibt es erst, wenn ein Plan angelegt ist
+  const keinPlan = gymPlanLeer(plan);
+  document.getElementById("gym-fortschritt").classList.toggle("versteckt", keinPlan);
+  document.getElementById("gym-verlauf").classList.toggle("versteckt", keinPlan);
+
   zeigeGymEinheiten(plan, einheit);
   zeigeGymInfo();
   document.getElementById("gym-einheiten").classList.toggle("versteckt", leer || gymSplit() === 1);
@@ -1711,22 +1716,36 @@ function zeigeGymFortschritt() {
     return d >= wochenStart && d <= wochenEnde && gymTrainiert(d);
   }).length;
 
-  const ringZeile = document.createElement("div");
-  ringZeile.className = "gym-ring-zeile";
-  const ringText = document.createElement("div");
-  const wocheText = document.createElement("strong");
-  wocheText.textContent = "Diese Woche";
-  const zeitraum = document.createElement("span");
-  zeitraum.textContent = punktDatum(wochenStart) + " – " + punktDatum(wochenEnde);
-  const zaehler = document.createElement("span");
-  zaehler.textContent = absolviert + " von " + ziel + " Einheiten";
   // Alle Einheiten seit Beginn, ohne Begrenzung
   const gesamt = Object.keys(gym).filter(gymTrainiert).length;
   const gesamtZeile = document.createElement("span");
   gesamtZeile.textContent = "Insgesamt: " + gesamt + (gesamt === 1 ? " Einheit" : " Einheiten");
-  ringText.append(wocheText, zeitraum, zaehler, gesamtZeile);
-  ringZeile.append(gymRing(absolviert, ziel), ringText);
-  inhalt.append(ringZeile);
+
+  const ringText = document.createElement("div");
+  const wocheText = document.createElement("strong");
+  wocheText.textContent = "Diese Woche";
+  if (gymZielGesetzt()) {
+    const ringZeile = document.createElement("div");
+    ringZeile.className = "gym-ring-zeile";
+    const zeitraum = document.createElement("span");
+    zeitraum.textContent = punktDatum(wochenStart) + " – " + punktDatum(wochenEnde);
+    const zaehler = document.createElement("span");
+    zaehler.textContent = absolviert + " von " + ziel + " Einheiten";
+    ringText.append(wocheText, zeitraum, zaehler, gesamtZeile);
+    ringZeile.append(gymRing(absolviert, ziel), ringText);
+    inhalt.append(ringZeile);
+  } else {
+    // Noch kein Wochenziel: statt des Rings ein Hinweis, der zu den Einstellungen führt
+    const hinweisText = document.createElement("span");
+    hinweisText.textContent = "Lege in den Einstellungen fest, wie oft du pro Woche trainieren willst. " +
+      "Dann zeigt der Ring hier deinen Fortschritt.";
+    const zielKnopf = document.createElement("button");
+    zielKnopf.className = "nebenknopf";
+    zielKnopf.textContent = "Wochenziel einstellen";
+    zielKnopf.addEventListener("click", oeffneGymEinstellungen);
+    ringText.append(wocheText, hinweisText, gesamtZeile);
+    inhalt.append(ringText, zielKnopf);
+  }
 
   // Nach 4 Wochen: Erinnerung, den Plan zu überprüfen (bis du sie wegtippst)
   const blockNr = Math.max(0, Math.floor(tageZwischen(gymStart(), heute()) / (7 * GYM_BLOCK_WOCHEN)));
@@ -1955,6 +1974,18 @@ function gymProWoche() {
   return ladeEinstellungen().gymProWoche;
 }
 
+// Hat jemand das Wochenziel selbst festgelegt (Einstellungen oder Beispielplan)?
+// Ohne eigenes Ziel rechnet die App intern mit 3, zeigt es aber nicht als Fortschritt an.
+function gymZielGesetzt() {
+  return typeof laden("einstellungen", {}).gymProWoche === "number";
+}
+
+// Öffnet die Einstellungen direkt auf der Seite „Gym“ (z. B. aus einem Hinweis heraus)
+function oeffneGymEinstellungen() {
+  zeigeBereich("einstellungen");  // das Blatt startet immer auf der ersten Ebene …
+  zeigeEinstSeite("gym");         // … und fährt dann wie beim Antippen von „Gym“ hinein
+}
+
 function gymSaetze() {
   return ladeEinstellungen().gymSaetze;
 }
@@ -1992,7 +2023,7 @@ function zeigeEinstellungen() {
 
   document.getElementById("einstellungen-wecker").value = laden("wecker", "08:00");
   document.getElementById("einstellungen-sport-laufen").value = e.sportziele.laufen;
-  document.getElementById("einstellungen-sport-kraft").value = e.gymProWoche;
+  document.getElementById("einstellungen-sport-kraft").value = gymZielGesetzt() ? e.gymProWoche : ""; // leer = noch kein Ziel festgelegt
   document.getElementById("einstellungen-sport-dehnen").value = e.sportziele.dehnen;
 
   // Mindest-Habits: ein Schalter je Habit
@@ -2007,7 +2038,7 @@ function zeigeEinstellungen() {
     }));
   }
 
-  document.getElementById("einstellungen-gym-ziel").value = e.gymProWoche;
+  document.getElementById("einstellungen-gym-ziel").value = gymZielGesetzt() ? e.gymProWoche : "";
   document.getElementById("einstellungen-gym-saetze").value = e.gymSaetze;
   document.getElementById("einstellungen-gym-pause").value = e.gymPause;
 
@@ -2704,8 +2735,8 @@ function mailMorgenKarte() {
 const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "affirmationen"];
 
 // --- Karte „Einrichten“ auf Heute ---
-// Hilft beim Start: drei Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
-// Haken, sobald sie erledigt ist. Sind alle drei fertig (oder wurde „Später“ getippt),
+// Hilft beim Start: vier Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
+// Haken, sobald sie erledigt ist. Sind alle vier fertig (oder wurde „Später“ getippt),
 // verschwindet die Karte.
 function einrichtungKarte() {
   if (laden("einrichtung-weg", false)) return null;
@@ -2743,6 +2774,12 @@ function einrichtungKarte() {
         zeigeBereich("gym");
         if (!gymBearbeiten) document.getElementById("gym-bearbeiten-knopf").click();
       }
+    },
+    {
+      bild: "kalender", name: "Wochenziel für Gym festlegen",
+      unter: ["Wie oft pro Woche du trainieren willst"],
+      fertig: gymZielGesetzt(),
+      antippen: oeffneGymEinstellungen
     }
   ];
   const offen = schritte.filter(function (s) { return !s.fertig; }).length;
@@ -2829,11 +2866,20 @@ function zeigeHeute() {
   const kraftTage = kraftTageDieseWoche();
   const trainiert = gymTrainiert(heute());
   const gymLeer = gymPlanLeer(ladeGymPlan());
-  const gymZeigen = kastenAn("training") && (gymLeer || trainiert || kraftTage < gymProWoche());
+  const ohneZiel = !gymZielGesetzt();
+  const gymZeigen = kastenAn("training") && (gymLeer || ohneZiel || trainiert || kraftTage < gymProWoche());
   if (gymZeigen && gymLeer) {
     aufgaben.push(heuteZeile({
       bild: "hantel", name: "Gym einrichten",
       unter: ["Noch kein Plan angelegt"], bereich: "gym"
+    }));
+  } else if (gymZeigen && ohneZiel) {
+    // Plan da, aber noch kein Wochenziel: keine Zahlen, dafür der Weg zur Einstellung
+    aufgaben.push(heuteZeile({
+      bild: "hantel",
+      name: gymName(ladeGymPlan(), gymEinheit(heute())),
+      unter: ["Wochenziel in den Einstellungen festlegen"],
+      fertig: trainiert, antippen: oeffneGymEinstellungen
     }));
   } else if (gymZeigen) {
     const offen = gymProWoche() - kraftTage;
@@ -3066,7 +3112,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v6";
+const APP_VERSION = "v7";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).

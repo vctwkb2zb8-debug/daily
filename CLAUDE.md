@@ -14,6 +14,7 @@ Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Mail-Code (`TAGESAPP1`) und „Automatisch laden“ aus dem privaten Repo `garmin-sync` samt GitHub-Schlüssel-Feld
 - Habit-Vorlage ohne „Schiene“ und „Medikamente“; `PLAN.md`, `APP-CODE.md`, `familie/`
 - **Farben:** Akzent ist weiß (dunkel) bzw. schwarz (hell), kein Beige mehr; alles hängt an `--akzent` in `style.css`.
+- **Wochenziel (v7):** Fortschritt und Verlauf im Gym erst mit Plan; ohne selbst gesetztes Wochenziel (`gymZielGesetzt`) statt Ring ein Hinweis mit Weg in die Einstellungen; vierter Schritt „Wochenziel festlegen“ in der Karte „Einrichten“.
 - **Bewegung (v6):** Rundgang mit Feder und Finger-Wisch (`rundgang.js`, höchstens eine Seite pro Wisch), Gym-Fragebogen über `weicherWechsel`, „Später“ auf Heute fährt weich zusammen (`einrichtungSchliessen`). Alles läuft auch bei „Bewegung reduzieren“, dann nur kurz einblenden.
 - **Neu in v3:** Rundgang beim ersten Öffnen (`rundgang.js`, Vermerk `rundgang-gesehen`, wiederholbar in Einstellungen → App) und Karte „Einrichten“ auf „Heute“ (`einrichtungKarte` in `app.js`).
 - Was bleibt: Reiter, Spotify-/Google-Tasten (öffnen nur die Apps), und die **Anzeige-Seite** für Kalender, Wetter, Körperdaten und Strava (liest `mail-daten`, ist ohne Quelle leer). Dort sollen später die Verbindungen mit den eigenen Konten der Freunde andocken (Spotify und Google zuerst, weil ohne Server möglich).
