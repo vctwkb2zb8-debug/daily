@@ -305,6 +305,7 @@ function entferneHabit(id) {
 
 // Knopf „Habits bearbeiten“: blendet ✏️/✕ und das Hinzufügen-Formular ein und aus
 document.getElementById("habits-bearbeiten-knopf").addEventListener("click", function () {
+  speichern("einrichtung-habits", true); // zählt für die Karte „Einrichten“ auf „Heute“
   const liste = document.getElementById("habit-liste");
   liste.classList.toggle("bearbeiten-modus");
   document.getElementById("habit-neu").classList.toggle("versteckt");
@@ -2670,6 +2671,66 @@ function mailMorgenKarte() {
 // Mindestanforderungen am Tag: Ist all das abgehakt, wird der Habits-Kasten grün.
 const MINDEST_STANDARD = ["fruehstueck", "mittagessen", "abendessen", "reflektieren", "affirmationen"];
 
+// --- Karte „Einrichten“ auf Heute ---
+// Hilft beim Start: drei Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
+// Haken, sobald sie erledigt ist. Sind alle drei fertig (oder wurde „Später“ getippt),
+// verschwindet die Karte.
+function einrichtungKarte() {
+  if (laden("einrichtung-weg", false)) return null;
+
+  const gymPlan = laden("gym-plan", null);
+  const gymFertig = Boolean(gymPlan) && Object.values(gymPlan).some(function (einheit) {
+    return (einheit.uebungen || []).some(function (u) { return u.id !== "dehnen"; });
+  });
+  const schritte = [
+    {
+      bild: "sonne", name: "Affirmationen eintragen",
+      unter: ["Sätze zum Durchlesen am Morgen"],
+      fertig: laden("affirmationen-text", "").trim() !== "",
+      antippen: function () {
+        zeigeBereich("tagebuch");
+        document.getElementById("affirmationen-bearbeiten").open = true;
+      }
+    },
+    {
+      bild: "habits", name: "Habits anpassen",
+      unter: ["Deine täglichen Gewohnheiten ändern"],
+      fertig: laden("einrichtung-habits", false),
+      antippen: function () {
+        zeigeBereich("habits");
+        if (!document.getElementById("habit-liste").classList.contains("bearbeiten-modus")) {
+          document.getElementById("habits-bearbeiten-knopf").click();
+        }
+      }
+    },
+    {
+      bild: "hantel", name: "Gym-Plan anlegen",
+      unter: ["Übungen für Training A und B"],
+      fertig: gymFertig,
+      antippen: function () {
+        zeigeBereich("gym");
+        if (!gymBearbeiten) document.getElementById("gym-bearbeiten-knopf").click();
+      }
+    }
+  ];
+  const offen = schritte.filter(function (s) { return !s.fertig; }).length;
+  if (offen === 0) return null;
+
+  const zeilen = [heuteZeile({
+    bild: "stift", label: "Einrichten",
+    name: offen === 1 ? "Noch 1 Schritt" : "Noch " + offen + " Schritte"
+  })];
+  for (const s of schritte) zeilen.push(heuteZeile(s));
+  zeilen.push(heuteZeile({
+    bild: "kreuz", name: "Später",
+    antippen: function () {
+      speichern("einrichtung-weg", true);
+      zeigeHeute();
+    }
+  }));
+  return heuteKarte(zeilen);
+}
+
 function zeigeHeute() {
   const kaesten = document.getElementById("heute-kaesten");
   kaesten.innerHTML = "";
@@ -2681,6 +2742,10 @@ function zeigeHeute() {
   document.getElementById("heute-datum").textContent = wetter
     ? kurzesDatum(heute()) + " · " + wetter.min + "–" + wetter.max + " °C · Regen " + wetter.regen + " %"
     : langesDatum(heute());
+
+  // 0. Zum Start: Karte „Einrichten“ (verschwindet, wenn alles erledigt ist)
+  const einrichten = einrichtungKarte();
+  if (einrichten) kaesten.append(einrichten);
 
   // 1. Die Aufgaben von heute: eine Karte, eine Zeile je Sache
   const aufgaben = [];
@@ -2777,7 +2842,8 @@ const BACKUP_SCHLUESSEL = [
   "gym-plan", "gym", "gym-start", "gym-review-ok",
   "einstellungen", "wecker", "name", "mail-daten", "todos",
   // kleine Merker, damit einmalige Umstellungen nach dem Einspielen nicht erneut laufen
-  "habits-vorlage-eingerichtet", "habits-morgen-ergaenzt", "tagebuch-bereinigt"
+  "habits-vorlage-eingerichtet", "habits-morgen-ergaenzt", "tagebuch-bereinigt",
+  "einrichtung-habits", "einrichtung-weg", "rundgang-gesehen"
 ];
 
 // Wann zuletzt gesichert wurde („backup-um“, Millisekunden). Steht absichtlich nicht im
@@ -2936,7 +3002,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v2";
+const APP_VERSION = "v3";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -2966,7 +3032,7 @@ const aktualisierenBalken = fortschrittsKnopf(document.getElementById("app-aktua
 document.getElementById("app-aktualisieren").addEventListener("click", function () {
   if (aktualisierenBalken.laeuft) return; // Doppelklicks gesperrt
   const meldung = document.getElementById("app-aktualisieren-meldung");
-  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "app.js", "service-worker.js", "manifest.json"];
+  const dateien = ["index.html", "style.css", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
   const schritte = dateien.length + 2; // + Service Worker abmelden + Lager leeren
   let erledigt = 0;
   let abgebrochen = false; // Nachzügler eines gescheiterten Versuchs dürfen nichts mehr anzeigen

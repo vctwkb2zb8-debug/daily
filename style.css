@@ -2464,3 +2464,118 @@ html::-webkit-scrollbar,
 .wechselt {
   overflow-x: clip;
 }
+
+
+/* ===== Rundgang beim ersten Öffnen (rundgang.js) ===== */
+.rundgang {
+  position: fixed;
+  inset: 0;
+  z-index: 60;                  /* über allem, auch über dem Klimmzug */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--hintergrund);
+  transition: opacity 0.2s ease-out;
+}
+
+.rundgang.zu {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rundgang-skip {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  background: none;
+  border: none;
+  color: var(--text-leise);
+  font-size: 15px;
+  padding: 8px 10px;
+}
+
+.rundgang-karte {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.rundgang-karte.kommt {
+  animation: rundgang-herein 0.28s ease-out;
+}
+
+@keyframes rundgang-herein {
+  from { opacity: 0; transform: translateX(var(--von, 28px)); }
+  to   { opacity: 1; transform: none; }
+}
+
+.rundgang-bild {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 18px;
+  color: var(--akzent);
+}
+
+.rundgang-karte h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.rundgang-karte p {
+  margin: 0;
+  color: var(--text-leise);
+  line-height: 1.5;
+}
+
+.rundgang-punkte {
+  display: flex;
+  gap: 8px;
+}
+
+.rundgang-punkte span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rand-stark);
+  transition: background 0.2s;
+}
+
+.rundgang-punkte span.aktiv {
+  background: var(--akzent);
+}
+
+.rundgang-leiste {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.rundgang-leiste button {
+  flex: 1;
+}
+
+.rundgang-weiter {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px;
+  font-size: 16px;
+}
+
+/* „Bewegung reduzieren“: nur kurz einblenden, nichts wandert */
+@media (prefers-reduced-motion: reduce) {
+  .rundgang-karte.kommt {
+    animation: rundgang-einblenden 0.15s ease-out;
+  }
+  @keyframes rundgang-einblenden {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+}

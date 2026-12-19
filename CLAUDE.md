@@ -13,6 +13,7 @@ Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Affirmationen-Text (lag nie im Code, startet leer), Gym-Plan (Start: nur „Dehnen“ in Training A/B), `GYMPLAN1`-Import
 - Mail-Code (`TAGESAPP1`) und „Automatisch laden“ aus dem privaten Repo `garmin-sync` samt GitHub-Schlüssel-Feld
 - Habit-Vorlage ohne „Schiene“ und „Medikamente“; `PLAN.md`, `APP-CODE.md`, `familie/`
+- **Neu in v3:** Rundgang beim ersten Öffnen (`rundgang.js`, Vermerk `rundgang-gesehen`, wiederholbar in Einstellungen → App) und Karte „Einrichten“ auf „Heute“ (`einrichtungKarte` in `app.js`).
 - Was bleibt: Reiter, Spotify-/Google-Tasten (öffnen nur die Apps), und die **Anzeige-Seite** für Kalender, Wetter, Körperdaten und Strava (liest `mail-daten`, ist ohne Quelle leer). Dort sollen später die Verbindungen mit den eigenen Konten der Freunde andocken (Spotify und Google zuerst, weil ohne Server möglich).
 
 ## Unterschiede zum Original
