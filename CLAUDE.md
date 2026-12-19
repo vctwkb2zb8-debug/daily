@@ -28,7 +28,7 @@ Eine Version für Freunde. Später wird sie „massentauglich“ gemacht:
 - Der Code ist **öffentlich**: niemals persönliche Inhalte, Testdaten aus echten Daten, Schlüssel oder Import-Codes ins Repo.
 - Datum als lokales `JJJJ-MM-TT`. Kommentare und Commit-Nachrichten auf Deutsch, kurz und klar.
 - Commits als `343493141+vctwkb2zb8-debug@users.noreply.github.com` (private Mailadresse nicht veröffentlichen).
-- Testen: `.claude/launch.json` startet `python -m http.server 8000`, Tab immer auf `http://localhost:8001`.
+- Testen: `.claude/launch.json` startet `python -m http.server 8001`, Tab immer auf `http://localhost:8001`.
 - Neue Programm-Datei: in `service-worker.js` (`DATEIEN`) und in die Liste im „App aktualisieren“-Knopf eintragen.
 
 ## Lernmodus
