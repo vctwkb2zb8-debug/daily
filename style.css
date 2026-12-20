@@ -2849,3 +2849,23 @@ html::-webkit-scrollbar,
     transition: background var(--zeit-kurz) linear, color var(--zeit-kurz) linear;
   }
 }
+
+
+/* ===== Startanimation (splash.js) ===== */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;                 /* über allem, auch über Einstellungen und Meldungen */
+  display: grid;
+  place-items: center;
+  background: var(--hintergrund);
+  color: var(--text);            /* das Logo (currentColor) folgt dem hellen/dunklen Modus */
+  touch-action: none;
+  contain: layout paint style;   /* die Animation darf den Rest der Seite nicht mit neu berechnen lassen */
+}
+
+#splash svg {
+  width: min(85%, 290px);
+  height: auto;
+  overflow: visible;
+}
