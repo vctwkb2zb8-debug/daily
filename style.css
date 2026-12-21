@@ -305,7 +305,7 @@ summary::after {
   transition: transform var(--zeit) var(--kurve);
 }
 
-details[open] > summary::after {
+details[open]:not(.schliesst) > summary::after {
   transform: rotate(-135deg);    /* offen: Pfeil nach oben */
   margin-top: 10px;
 }
@@ -357,6 +357,17 @@ nav button {
   border-radius: 0;
   background: none;
   color: var(--text-leise);      /* auf Glas muss das Inaktive gut lesbar bleiben */
+}
+
+/* Sechs Reiter (Klasse setzt wendeReiterAn in app.js): etwas kleinere Schrift und weniger Rand, damit „Tagebuch“ ins Oval passt */
+nav.sechs-reiter {
+  left: 10px;
+  right: 10px;
+}
+
+nav.sechs-reiter button {
+  font-size: 10px;
+  letter-spacing: 0;
 }
 
 /* Die Symbole: nur Linien, Farbe = Textfarbe des Knopfs */
@@ -890,7 +901,6 @@ button.heute-zeile:active {
 #habit-liste.bearbeiten-modus button.bearbeiten ,
 #todo-liste.bearbeiten-modus button.bearbeiten  {
   display: block;
-  animation: einblenden var(--zeit) var(--kurve) both;
 }
 
 /* Markierter Mindest-Habit: Stern gefüllt im Akzent */
@@ -976,7 +986,31 @@ button.heute-zeile:active {
   display: block;
   width: 100%;
   box-sizing: border-box;        /* Rand zählt zur Breite, sonst ragt das Feld rechts raus */
+}
+
+/* Eine Zeile = Feld (+ Kreuz zum Entfernen bei jedem Feld ab dem zweiten, rechts im Feld) */
+.tagebuch-zeile {
+  position: relative;
   margin-bottom: 8px;
+  border-radius: var(--radius);  /* die Halte-Füllung beim Entfernen folgt der Rundung */
+}
+
+.tagebuch-zeile:has(.tagebuch-entfernen) .tagebuch-feld {
+  padding-right: 46px;           /* Platz fürs Kreuz */
+}
+
+.tagebuch-entfernen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: var(--text-leise);
 }
 
 /* „+“-Knopf unter jeder Liste: ein weiteres Feld */
@@ -1094,13 +1128,13 @@ button.heute-zeile:active {
   float: none;
 }
 
-#affirmationen-bearbeiten[open] summary {
+#affirmationen-bearbeiten[open]:not(.schliesst) summary {
   background: var(--text);
   border-color: var(--text);
   color: var(--hintergrund);
 }
 
-#affirmationen-bearbeiten[open] summary::after {
+#affirmationen-bearbeiten[open]:not(.schliesst) summary::after {
   border-color: var(--hintergrund);
 }
 
@@ -2198,8 +2232,8 @@ body:has(#pause:not(.versteckt)) .melde-leiste {
   position: absolute;
   left: 0;
   right: 0;
-  top: 4px;
-  bottom: 4px;
+  top: 2px;
+  bottom: 2px;
   background: var(--glas-pille);
   box-shadow: inset 0 1px 0 var(--glas-licht);
   opacity: 0;
@@ -2871,11 +2905,6 @@ html::-webkit-scrollbar,
 
   #habit-liste .kaestchen .halb {
     transform: none;
-  }
-
-  #todo-liste.bearbeiten-modus button.bearbeiten,
-  #habit-liste.bearbeiten-modus button.bearbeiten {
-    animation: none;
   }
 
   .plus-knopf {

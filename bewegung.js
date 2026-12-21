@@ -84,7 +84,7 @@ function halteZumBestaetigen(knopf, beschreibung, aktion) {
 
   const start = function () {
     if (uhr !== null) return; // läuft schon
-    flaeche = knopf.closest("li, .gym-edit-zeile") || knopf;
+    flaeche = knopf.closest("li, .gym-edit-zeile, .tagebuch-zeile") || knopf;
     flaeche.classList.add("halte-flaeche");
     flaeche.getBoundingClientRect(); // erst den leeren Zustand festhalten
     flaeche.classList.add("haelt");
@@ -142,15 +142,18 @@ function halteZumBestaetigen(knopf, beschreibung, aktion) {
 
 // --- 2. Die Markierung hinter dem aktiven Reiter ---
 // Sie ist so breit wie die ganze Leiste und wird mit clip-path auf den aktiven Knopf zugeschnitten.
-// Beide Kanten hängen an je einer Feder ohne Nachwippen. Die vordere ist straffer als die hintere,
-// darum dehnt sich die Markierung kurz. Wechselt man mitten in der Bewegung, behält jede Kante
-// ihre Geschwindigkeit und dreht weich um, statt schlagartig stehen zu bleiben.
+// Beide Kanten hängen an je einer Feder. Die vordere ist straffer als die hintere, darum dehnt sich
+// die Markierung kurz, und mit FEDER_ZETA < 1 schwingt sie am Ziel ein winziges Stück über und federt
+// zurück. Wechselt man mitten in der Bewegung, behält jede Kante ihre Geschwindigkeit und dreht weich
+// um, statt schlagartig stehen zu bleiben.
 const FEDER_VORNE = 0.26;  // Sekunden: kleiner = schneller am Ziel
 const FEDER_HINTEN = 0.45;
 const FEDER_KURZ = 0.18;
+const FEDER_ZETA = 0.7;    // < 1: schwingt ein wenig über (kleines Federn); 1 = ohne Nachwippen
+const PILLE_RAND = 2;      // so viele px bleiben zwischen Markierung und Rand des Knopfs frei
 const pillenKanten = {
-  links: { x: 0, v: 0, ziel: 0, zeit: FEDER_VORNE },
-  rechts: { x: 0, v: 0, ziel: 0, zeit: FEDER_VORNE }
+  links: { x: 0, v: 0, ziel: 0, zeit: FEDER_VORNE, zeta: FEDER_ZETA },
+  rechts: { x: 0, v: 0, ziel: 0, zeit: FEDER_VORNE, zeta: FEDER_ZETA }
 };
 let pillenBild = null; // laufendes requestAnimationFrame
 let pillenZeit = 0;
@@ -161,9 +164,18 @@ function pillenForm(links, rechts) {
 }
 
 // Rechnet eine Kante um dt Sekunden weiter (x = Ort, v = Geschwindigkeit)
+// zeta (optional) < 1: schwingt über das Ziel hinaus und federt zurück; sonst ohne Nachwippen
 function federSchritt(kante, dt) {
   const w = 2 * Math.PI / kante.zeit;
   const abstand = kante.x - kante.ziel;
+  if (kante.zeta && kante.zeta < 1) {
+    const a = kante.zeta * w, wd = w * Math.sqrt(1 - kante.zeta * kante.zeta);
+    const B = (kante.v + a * abstand) / wd;
+    const e = Math.exp(-a * dt), co = Math.cos(wd * dt), si = Math.sin(wd * dt);
+    kante.x = kante.ziel + e * (abstand * co + B * si);
+    kante.v = e * ((B * wd - a * abstand) * co - (abstand * wd + a * B) * si);
+    return;
+  }
   const c = kante.v + w * abstand;
   const abklingen = Math.exp(-w * dt);
   kante.x = kante.ziel + (abstand + c * dt) * abklingen;
@@ -201,8 +213,8 @@ function bewegePille(animiert) {
     return;
   }
 
-  const links = knopf.offsetLeft + 6;
-  const rechts = knopf.offsetLeft + knopf.offsetWidth - 6;
+  const links = knopf.offsetLeft + PILLE_RAND;
+  const rechts = knopf.offsetLeft + knopf.offsetWidth - PILLE_RAND;
   const warSichtbar = pille.classList.contains("da");
   pille.classList.add("da");
   pillenLeiste = pille.offsetWidth;
@@ -221,11 +233,19 @@ function bewegePille(animiert) {
     return;
   }
 
-  if (wenigBewegung.matches) { // „Bewegung reduzieren“: nur kurz hinübergleiten, ohne Dehnung
+  if (wenigBewegung.matches) { // „Bewegung reduzieren“: nur kurz hinübergleiten, ohne Dehnung und Federn
     k.links.zeit = k.rechts.zeit = FEDER_KURZ;
+    k.links.zeta = k.rechts.zeta = 1;
   } else {
     k.links.zeit = nachRechts ? FEDER_HINTEN : FEDER_VORNE;
     k.rechts.zeit = nachRechts ? FEDER_VORNE : FEDER_HINTEN;
+    k.links.zeta = k.rechts.zeta = FEDER_ZETA;
+    // Das Symbol des neuen Reiters federt kurz mit (klein: von 88 % auf 100 %, mit leichtem Überschwingen)
+    const symbol = knopf.querySelector("svg");
+    if (symbol && symbol.animate) {
+      symbol.animate([{ transform: "scale(0.88)" }, { transform: "scale(1)" }],
+        { duration: 420, easing: "cubic-bezier(0.34, 1.7, 0.64, 1)" });
+    }
   }
   if (pillenBild === null) {
     pillenZeit = performance.now();
@@ -742,7 +762,8 @@ function weicherWechsel(inhalt, anker, umbauen, richtung) {
   const rahmen = inhalt.getBoundingClientRect();
   const weg = ruhig ? 24 : Math.max(40, Math.min(90, Math.round(rahmen.width * 0.2))); // so weit wandert es seitlich
   const bild = inhalt.cloneNode(true);
-  bild.removeAttribute("id");
+  // Die id bleibt am Abbild, damit auch Styles wie „#habit-liste …“ für das Abbild gelten. Doppelte ids sind
+  // hier harmlos: das Abbild kommt später im Dokument (vor der Leiste), getElementById findet das Original zuerst.
   bild.setAttribute("aria-hidden", "true");
   bild.inert = true;
   bild.classList.add("wechsel-bild");
@@ -802,5 +823,117 @@ function weicherWechsel(inhalt, anker, umbauen, richtung) {
     if (nummer === wechselNummer) huelle.classList.remove("wechselt");
   });
 }
+
+
+// --- 7. Was sich verschoben hat, gleitet an seinen neuen Platz (statt zu springen) ---
+// Vor dem Umbau merkeOrte(...), danach gleiteNach(...). Zeilen mit data-id werden auch nach einem
+// kompletten Neuaufbau der Liste wiedererkannt; alles andere am Element selbst.
+function ortSchluessel(element) {
+  return element.dataset && element.dataset.id && element.parentElement
+    ? element.parentElement.id + "|" + element.dataset.id : element;
+}
+
+function merkeOrte(elemente) {
+  const orte = new Map();
+  for (const element of elemente) {
+    if (element.offsetParent !== null) orte.set(ortSchluessel(element), element.getBoundingClientRect().top);
+  }
+  return orte;
+}
+
+function gleiteNach(orte) {
+  orte.forEach(function (alt, schluessel) {
+    let element = schluessel;
+    if (typeof schluessel === "string") {
+      const teile = schluessel.split("|");
+      element = document.querySelector("#" + teile[0] + ' > [data-id="' + teile[1] + '"]');
+    }
+    if (!element || !element.isConnected || element.offsetParent === null) return;
+    const unterschied = alt - element.getBoundingClientRect().top;
+    if (Math.abs(unterschied) < 1) return;
+    element.animate(
+      [{ transform: "translateY(" + unterschied + "px)" }, { transform: "none" }],
+      { duration: wenigBewegung.matches ? 160 : ZEIT + 50, easing: WECHSEL_KURVE });
+  });
+}
+
+// Alles, was unter einem Element steht (z. B. unter einer Liste), als Elementliste
+function elementeDarunter(element) {
+  const liste = [];
+  for (let e = element.nextElementSibling; e; e = e.nextElementSibling) liste.push(e);
+  return liste;
+}
+
+
+// --- 8. Aufklappbereiche (<details>) fahren weich auf und zu ---
+// Ein Tipp auf die Überschrift (summary) lässt den Bereich in der Höhe wachsen oder schrumpfen, der Inhalt
+// blendet dabei leicht mit; alles darunter rutscht mit. Auch mitten in der Bewegung umschaltbar:
+// sie beginnt dort, wo man gerade ist. Aus dem Code heraus: setzeDetails(element, true/false).
+const DETAILS_ZEIT = 380;
+
+function detailsZielOffen(d) {
+  return d.zielOffen === undefined ? d.open : d.zielOffen;
+}
+
+// Höhe des zugeklappten Bereichs: bis zur Unterkante der Überschrift plus Innenabstand unten
+function detailsZuHoehe(d) {
+  const stil = getComputedStyle(d);
+  const summary = d.querySelector(":scope > summary");
+  return summary.getBoundingClientRect().bottom - d.getBoundingClientRect().top +
+    parseFloat(stil.paddingBottom) + parseFloat(stil.borderBottomWidth);
+}
+
+function setzeDetails(d, offen) {
+  if (detailsZielOffen(d) === offen) return;
+  if (d.offsetParent === null) { d.open = offen; return; }   // unsichtbar: nichts zu animieren
+
+  const ruhig = wenigBewegung.matches;
+  const start = d.getBoundingClientRect().height;   // auch mitten in einer Bewegung stimmt, was man sieht
+  (d.detailsBewegungen || []).forEach(function (b) { b.cancel(); });
+  const nummer = d.detailsNummer = (d.detailsNummer || 0) + 1;
+  d.zielOffen = offen;
+  d.classList.toggle("schliesst", !offen);   // der Pfeil dreht sofort, auch solange „open“ noch dran ist
+  d.style.overflow = "hidden";
+  d.style.height = start + "px";
+  if (offen) d.open = true;   // der Inhalt muss da sein, um ihn zu messen (löst ggf. „toggle“ aus, z. B. Verlauf)
+
+  const los = function () {
+    if (d.detailsNummer !== nummer) return;
+    d.style.height = "";
+    const ende = offen ? d.getBoundingClientRect().height : detailsZuHoehe(d);
+    d.style.height = start + "px";   // bis die Bewegung startet
+    const dauer = ruhig ? 180 : DETAILS_ZEIT;
+    const bewegungen = [d.animate([{ height: start + "px" }, { height: ende + "px" }], { duration: dauer, easing: WECHSEL_KURVE })];
+    for (const kind of Array.from(d.children)) {
+      if (kind.tagName === "SUMMARY") continue;
+      bewegungen.push(kind.animate(
+        (offen ? [0, 1] : [1, 0]).map(function (o) {
+          return ruhig ? { opacity: o } : { opacity: o, transform: "translateY(" + (1 - o) * -10 + "px)" };
+        }),
+        { duration: dauer, easing: WECHSEL_KURVE, fill: "forwards" }));
+    }
+    d.detailsBewegungen = bewegungen;
+    bewegungen[0].onfinish = function () {
+      if (d.detailsNummer !== nummer) return;
+      bewegungen.forEach(function (b) { b.cancel(); });
+      d.style.height = ""; d.style.overflow = "";
+      d.classList.remove("schliesst");
+      d.zielOffen = undefined;
+      d.detailsBewegungen = null;
+      if (!offen) d.open = false;
+    };
+  };
+  // Beim Aufklappen kurz warten, bis die App den Inhalt gefüllt hat (der Verlauf baut sich erst beim Öffnen auf)
+  if (offen) setTimeout(function () { requestAnimationFrame(los); }, 0); else los();
+}
+
+// Jede Überschrift in der ganzen App: Tipp = weich auf- oder zuklappen
+document.addEventListener("click", function (ereignis) {
+  const summary = ereignis.target.closest("summary");
+  if (!summary || !summary.parentElement || summary.parentElement.tagName !== "DETAILS") return;
+  ereignis.preventDefault();
+  const d = summary.parentElement;
+  setzeDetails(d, !detailsZielOffen(d));
+});
 
 richtePlusKnoepfeEin();
