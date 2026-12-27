@@ -3001,11 +3001,28 @@ function einrichtungKarte() {
   })];
   for (const s of schritte) zeilen.push(heuteZeile(s));
   zeilen.push(heuteZeile({
+    bild: "anzeige", name: "Demo ansehen",
+    unter: ["14 Tage Beispieldaten, nichts wird gespeichert"],
+    antippen: starteDemo
+  }));
+  zeilen.push(heuteZeile({
     bild: "kreuz", name: "Später",
     antippen: function () { einrichtungSchliessen(karte); }
   }));
   karte = heuteKarte(zeilen);
   return karte;
+}
+
+// Demo ansehen: dieselbe App mit erfundenen Beispieldaten (demo.js). Die Adresse bekommt ?demo=1;
+// demo.js tauscht den Speicher gegen einen nur im Arbeitsspeicher aus, die echten Einträge bleiben unberührt.
+function starteDemo() {
+  location.href = location.pathname + "?demo=1";
+}
+
+document.getElementById("demo-knopf").addEventListener("click", starteDemo);
+if (window.DEMO) {
+  document.getElementById("demo-knopf").classList.add("versteckt");
+  document.getElementById("demo-hinweis-text").classList.add("versteckt");
 }
 
 // „Später“: die Karte blendet aus, danach gleiten alle Karten darunter (und der Wochenrückblick)
@@ -3327,7 +3344,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v17";
+const APP_VERSION = "v18";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -3357,7 +3374,7 @@ const aktualisierenBalken = fortschrittsKnopf(document.getElementById("app-aktua
 document.getElementById("app-aktualisieren").addEventListener("click", function () {
   if (aktualisierenBalken.laeuft) return; // Doppelklicks gesperrt
   const meldung = document.getElementById("app-aktualisieren-meldung");
-  const dateien = ["index.html", "style.css", "splash.js", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "todos.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
+  const dateien = ["index.html", "style.css", "demo.js", "splash.js", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "todos.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
   const schritte = dateien.length + 2; // + Service Worker abmelden + Lager leeren
   let erledigt = 0;
   let abgebrochen = false; // Nachzügler eines gescheiterten Versuchs dürfen nichts mehr anzeigen

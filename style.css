@@ -2940,3 +2940,58 @@ html::-webkit-scrollbar,
   height: auto;
   overflow: visible;
 }
+
+
+/* ===== Demo-Modus (demo.js) ===== */
+#demo-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 12px 56px 12px 14px;   /* rechts Platz fürs Zahnrad */
+  border: 1px solid var(--rand-stark);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+#demo-banner strong {
+  font-size: 15px;
+}
+
+#demo-banner .demo-klein {
+  color: var(--text-leise);
+  font-size: 13px;
+}
+
+#demo-banner .demo-beenden {
+  margin-top: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--rand-stark);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Das Zahnrad rückt unter das Banner, damit es neben der Überschrift sitzt */
+html.demo #einstellungen-knopf {
+  top: calc(env(safe-area-inset-top) + 24px + var(--demo-hoehe, 0px));
+}
+
+html.demo #einstellungen-knopf.fertig {
+  top: calc(env(safe-area-inset-top) + 24px);
+}
+
+/* Spotify öffnet in der Demo ohnehin nichts und würde über dem Banner schweben */
+html.demo .spotify-knopf {
+  display: none;
+}
+
+.demo-hinweis {
+  margin: 12px 4px 0;
+  font-size: 13px;
+}
