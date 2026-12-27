@@ -193,7 +193,7 @@ function zeigeHabits() {
     kaestchen.append(symbol("haken"), halb);
 
     knopf.append(kaestchen, habit.name);
-    // Herz = Mindest-Habit (Einstellungen → Startseite); gefüllt, sobald erledigt
+    // Herz = Mindest-Habit (gesetzt unter „Habits bearbeiten“); gefüllt, sobald erledigt
     if (mindestIds.includes(habit.id)) {
       const herz = document.createElement("span");
       herz.className = "habit-herz";
@@ -219,7 +219,7 @@ function zeigeHabits() {
       habitUhr = setTimeout(zeigeHabits, wenigBewegung.matches ? 100 : ZEIT + 70);
     });
 
-    // Knöpfe hoch, runter, Stift und Kreuz (nur sichtbar im Bearbeiten-Modus)
+    // Knöpfe hoch, runter, Herz, Stift und Kreuz (nur sichtbar im Bearbeiten-Modus)
     const alleHabits = ladeHabits();
     const position = alleHabits.findIndex(function (h) { return h.id === habit.id; });
     const verschiebeKnopf = function (symbolName, titel, richtung, gesperrt) {
@@ -233,6 +233,22 @@ function zeigeHabits() {
     };
     const hochKnopf = verschiebeKnopf("hoch", "Nach oben", -1, position === 0);
     const runterKnopf = verschiebeKnopf("runter", "Nach unten", 1, position === alleHabits.length - 1);
+
+    // Herz an/aus = Mindest-Habit (gefüllt = ja). Nur im Bearbeiten-Modus sichtbar.
+    const istMindest = mindestIds.includes(habit.id);
+    const herzKnopf = document.createElement("button");
+    herzKnopf.append(symbol("herz"));
+    herzKnopf.title = istMindest ? "Kein Mindest-Habit mehr" : "Als Mindest-Habit markieren";
+    herzKnopf.className = "bearbeiten" + (istMindest ? " an" : "");
+    herzKnopf.setAttribute("aria-pressed", istMindest ? "true" : "false");
+    herzKnopf.addEventListener("click", function () {
+      const einst = ladeEinstellungen();
+      einst.mindest = einst.mindest.filter(function (id) { return id !== habit.id; });
+      if (!istMindest) einst.mindest.push(habit.id);
+      speichern("einstellungen", einst);
+      zeigeHabits();
+      zeigeHeute();
+    });
 
     const umbenennenKnopf = document.createElement("button");
     umbenennenKnopf.append(symbol("stift"));
@@ -252,7 +268,7 @@ function zeigeHabits() {
 
     const zeile = document.createElement("li");
     zeile.dataset.id = habit.id;
-    zeile.append(hochKnopf, runterKnopf, knopf, umbenennenKnopf, entfernenKnopf);
+    zeile.append(hochKnopf, runterKnopf, knopf, herzKnopf, umbenennenKnopf, entfernenKnopf);
     liste.append(zeile);
   }
 
@@ -2066,18 +2082,6 @@ function zeigeEinstellungen() {
   zeigeAppWahl("einstellungen-kalender", KALENDER_APPS, kalenderApp(), "kalenderApp");
   zeigeAppWahl("einstellungen-mail", MAIL_APPS, mailApp(), "mailApp");
 
-  // Mindest-Habits: ein Schalter je Habit
-  const mindestListe = document.getElementById("einstellungen-mindest");
-  mindestListe.innerHTML = "";
-  for (const habit of ladeHabits()) {
-    mindestListe.append(schalterZeile(habit.name, e.mindest.includes(habit.id), false, function (an) {
-      const einst = ladeEinstellungen();
-      einst.mindest = einst.mindest.filter(function (id) { return id !== habit.id; });
-      if (an) einst.mindest.push(habit.id);
-      speichern("einstellungen", einst);
-    }));
-  }
-
   document.getElementById("einstellungen-gym-ziel").value = gymZielGesetzt() ? e.gymProWoche : "";
   document.getElementById("einstellungen-gym-saetze").value = e.gymSaetze;
   document.getElementById("einstellungen-gym-pause").value = e.gymPause;
@@ -3344,7 +3348,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v19";
+const APP_VERSION = "v20";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).

@@ -889,7 +889,7 @@ button.heute-zeile:active {
   color: var(--haken);
 }
 
-/* Stern, Stift und Kreuz nur im Bearbeiten-Modus zeigen */
+/* Herz, Stift und Kreuz nur im Bearbeiten-Modus zeigen */
 #habit-liste button.bearbeiten ,
 #todo-liste button.bearbeiten  {
   display: none;
@@ -903,7 +903,17 @@ button.heute-zeile:active {
   display: block;
 }
 
-/* Markierter Mindest-Habit: Stern gefüllt im Akzent */
+/* Habits: bis zu fünf Knöpfe pro Zeile, darum etwas enger */
+#habit-liste.bearbeiten-modus button.bearbeiten {
+  padding: 10px 7px;
+}
+
+/* Im Bearbeiten-Modus ersetzt der Herz-Knopf das Anzeige-Herz */
+#habit-liste.bearbeiten-modus .habit-herz {
+  display: none;
+}
+
+/* Markierter Mindest-Habit: Herz gefüllt im Akzent */
 #habit-liste button.bearbeiten.an ,
 #todo-liste button.bearbeiten.an  {
   color: var(--akzent);
