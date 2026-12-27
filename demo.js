@@ -113,7 +113,7 @@
     return null;
   }
 
-  const DANKBAR = ["Sonnenschein am Morgen", "Ein gutes Gespräch mit Anna", "Ein ruhiger Abend zuhause",
+  const DANKBAR = ["Sonnenschein am Morgen", "Ein gutes Gespräch mit Mia", "Ein ruhiger Abend zuhause",
     "Der erste Kaffee des Tages", "Pünktlicher Zug", "Ein langer Spaziergang", "Frische Brötchen",
     "Musik beim Kochen", "Genug geschlafen", "Ein Anruf von einem alten Freund", "Warme Dusche nach dem Training",
     "Ein freier Nachmittag", "Leckeres Mittagessen", "Ein Lächeln im Treppenhaus"];
@@ -177,7 +177,7 @@
 
     // To-dos
     daten["todo-liste"] = [
-      { id: "t1", text: "Geschenk für Anna besorgen", erledigt: false },
+      { id: "t1", text: "Geschenk für Mia besorgen", erledigt: false },
       { id: "t2", text: "Steuerunterlagen sortieren", erledigt: false },
       { id: "t3", text: "Fahrrad zur Inspektion bringen", erledigt: false },
       { id: "t4", text: "Lesezeichen aufräumen", erledigt: false },
@@ -255,6 +255,18 @@
       });
     }
 
+    // Der Hinweistext sagt „Schlaf und HRV liegen über deinem Durchschnitt“. Das muss an jedem Tag stimmen,
+    // egal wann man die Demo öffnet: Die Werte von heute werden darum aus dem Schnitt der 29 Tage davor
+    // plus einem festen Abstand gebildet (so liegt heute auch über dem 30-Tage-Schnitt, der heute mitzählt).
+    const heute = verlauf[verlauf.length - 1];
+    const davor = verlauf.slice(-30, -1);
+    const schnitt = function (feld) {
+      return davor.reduce(function (summe, t) { return summe + t[feld]; }, 0) / davor.length;
+    };
+    heute.hrv_nacht_ms = Math.round(schnitt("hrv_nacht_ms")) + 8;
+    heute.schlaf_h = runde(schnitt("schlaf_h") + 0.8, 1);
+    heute.schlaf_score = Math.min(97, Math.round(schnitt("schlaf_score")) + 10);
+
     const koerper = {
       datum: heuteText, ampel: "gruen",
       fazit: "Gut erholt, bereit fürs Training",
@@ -271,14 +283,14 @@
         v: 1, art: "morgen", erstellt: heuteText + "T06:35", fuer: heuteText,
         termine: [
           { start: "09:30", ende: "10:15", titel: "Zahnarzt", ueberschneidung: false },
-          { start: "13:00", ende: "14:00", titel: "Mittagessen mit Anna", ueberschneidung: false },
+          { start: "13:00", ende: "14:00", titel: "Mittagessen mit Mia", ueberschneidung: false },
           { start: "18:30", ende: "19:30", titel: "Lauftreff", ueberschneidung: false }
         ],
-        geburtstage: [{ name: "Anna", datum: tagText(-2) }],
+        geburtstage: [{ name: "Mia", datum: tagText(-2) }],
         wichtig: ["Paket bis 17 Uhr abholen"],
         wetter: { ort: "Beispielstadt", min: 3, max: 9, regen: 30 },
         antwortMails: [
-          { von: "Anna", betreff: "Wochenende planen?" },
+          { von: "Mia", betreff: "Wochenende planen?" },
           { von: "Fitnessstudio", betreff: "Neue Kurszeiten" }
         ]
       }
@@ -312,7 +324,11 @@
     knopf.textContent = "Demo beenden";
     knopf.addEventListener("click", function () { location.href = location.pathname; });
 
-    banner.append(titel, satz, klein, knopf);
+    const urheber = document.createElement("span");
+    urheber.className = "demo-klein";
+    urheber.textContent = "Idee und Konzept: Lars Kaltenbach";
+
+    banner.append(titel, satz, klein, urheber, knopf);
     const ersterBereich = document.querySelector("section");
     document.body.insertBefore(banner, ersterBereich);
     document.documentElement.classList.add("demo");
