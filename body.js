@@ -1,4 +1,4 @@
-// ===== Reiter „Body“ und der Body-Kasten auf „Heute“ =====
+// ===== Reiter „Body“ (die Kurzfassung auf „Heute“ steht in infos.js) =====
 // Lädt VOR app.js. Benutzt symbole.js für die Piktogramme und ein paar Helfer aus app.js
 // (laden, heute, verschiebeTag …), die erst beim Aufrufen gebraucht werden.
 
@@ -11,6 +11,57 @@ const AMPEL_SYMBOL = { gruen: "haken", gelb: "warnung", rot: "halt" };
 function ampelSymbol(k) {
   return k.schlaf_fehlt ? "uhr" : AMPEL_SYMBOL[k.ampel] || "herz";
 }
+
+// Das Fazit kommt als ein Satz („Mittel erholt: locker trainieren.“). Hier wird daraus eine Überschrift
+// mit Zeichen und darunter, was das für heute heißt. Steht auf „Heute“ und oben im Reiter „Body“.
+function tagesform(k) {
+  const [form, ...rest] = (k.fazit || "").split(/:\s+/);
+  const rat = rest.join(": ");
+
+  const block = baue("span", "tagesform ampel-" + (k.ampel || "keine"));
+  const zeichen = baue("span", "tagesform-zeichen");
+  zeichen.append(symbol(ampelSymbol(k)));
+  const text = baue("span", "tagesform-text");
+  text.append(baue("strong", form.length > 32 ? "lang" : "", rat ? form : form.replace(/\.$/, "")));
+  if (rat) text.append(baue("span", "", rat.charAt(0).toUpperCase() + rat.slice(1)));
+  block.append(zeichen, text);
+  return block;
+}
+
+// Zu welcher Kennzahl gehört ein Hinweis? Das Wort, das im Satz zuerst vorkommt, entscheidet.
+const HINWEIS_WORTE = [
+  [/body battery|akku/i, "body_battery_max"], [/hrv|herzfrequenzvari/i, "hrv_nacht_ms"], [/puls/i, "ruhepuls"],
+  [/schlaf|geschlafen|sleep/i, "schlaf_h"], [/readiness|bereitschaft/i, "readiness"], [/stress/i, "stress_avg"],
+  [/schritt/i, "schritte"], [/vo2|fitness|belastung|training/i, "vo2max"], [/atmung|atem/i, "atmung_schlaf"],
+  [/spo2|sauerstoff/i, "spo2_schlaf"]
+];
+
+function hinweisKennzahl(satz) {
+  const treffer = HINWEIS_WORTE
+    .map(function (w) { return { ort: satz.search(w[0]), feld: w[1] }; })
+    .filter(function (t) { return t.ort >= 0; })
+    .sort(function (a, b) { return a.ort - b.ort; })[0];
+  return treffer && BODY_KENNZAHLEN.find(function (z) { return z.feld === treffer.feld; });
+}
+
+// Die Hinweise als Liste: vorn das Zeichen der Kennzahl in ihrer Farbe, daneben der Satz
+function hinweisListe(hinweise) {
+  const liste = baue("ul", "body-hinweise");
+  for (const satz of hinweise) {
+    if (!satz.trim()) continue;
+    const punkt = baue("li");
+    const kennzahl = hinweisKennzahl(satz);
+    const zeichen = baue("span", "hinweis-zeichen");
+    if (kennzahl) {
+      zeichen.style.color = "var(" + kennzahl.farbe + ")";
+      zeichen.append(symbol(kennzahl.bild));
+    }
+    punkt.append(zeichen, baue("span", "", satz));
+    liste.append(punkt);
+  }
+  return liste;
+}
+
 const HRV_STATUS = { BALANCED: "ausgeglichen", UNBALANCED: "unausgeglichen", LOW: "niedrig", POOR: "schlecht" };
 const READINESS_STUFE = { PRIME: "top", HIGH: "hoch", MODERATE: "mittel", LOW: "niedrig", POOR: "schlecht" };
 
@@ -44,23 +95,6 @@ function neuesteKoerperdaten() {
   const neuester = bloecke[0];
   if (!neuester || neuester.koerper.datum < verschiebeTag(heute(), -1)) return null;
   return neuester;
-}
-
-// Schmaler Kasten auf „Heute“: Ampel und ein Satz. Ein Tipp öffnet den Reiter „Body“.
-function koerperKasten() {
-  const neueste = neuesteKoerperdaten();
-  if (!neueste) return null;
-  const k = neueste.koerper;
-  const stand = k.datum === heute() ? "Stand " + neueste.erstellt.slice(11, 16) : "von gestern";
-  const kasten = heuteKarte([heuteZeile({
-    bild: ampelSymbol(k),
-    label: "Body · " + stand,
-    name: k.fazit || "",
-    unter: (k.hinweise || []).slice(0, 2),
-    bereich: "body"
-  })]);
-  kasten.classList.add("ampel-" + (k.ampel || "keine"));
-  return kasten;
 }
 
 // ===== Reiter „Body“: Körperdaten mit Verlauf =====
@@ -476,14 +510,8 @@ function zeigeBody() {
 
   // 1. Heute: Ampel, Fazit, Hinweise
   if (k) {
-    const karte = document.createElement("div");
-    karte.className = "body-karte body-heute ampel-" + (k.ampel || "keine");
-    const zeichen = document.createElement("span");
-    zeichen.className = "body-ampel";
-    zeichen.append(symbol(ampelSymbol(k)));
-    const titel = document.createElement("strong");
-    titel.textContent = k.fazit || "";
-    karte.append(zeichen, titel, eintragsListe(k.hinweise || []));
+    const karte = baue("div", "body-heute");
+    karte.append(tagesform(k), hinweisListe(k.hinweise || []));
     inhalt.append(karte);
   }
 

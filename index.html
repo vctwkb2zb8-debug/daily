@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-zeit="morgen">
 <head>
   <!-- Zeichensatz: damit Umlaute (ä, ö, ü) richtig angezeigt werden -->
   <meta charset="UTF-8">
@@ -16,14 +16,14 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="icon" href="icon-192.png?v=2">
   <!-- Farbe der Statusleiste oben auf dem Handy -->
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d10">
 </head>
 <body>
 
   <!-- Startanimation (splash.js bewegt sie). Das Bild steht schon hier, damit gleich beim ersten Anzeigen etwas da ist.
        Der kleine Block darunter versteckt sie sofort, wenn sie in dieser Sitzung schon lief (z. B. nach „App aktualisieren“). -->
   <div id="splash" aria-hidden="true">
+    <div id="splash-buehne">
     <svg viewBox="0 0 300 130">
       <defs>
         <linearGradient id="splash-bogen-verlauf" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity=".62"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
@@ -54,45 +54,63 @@
         </g>
       </g>
     </svg>
+    </div>
   </div>
   <script>try { if (sessionStorage.getItem("splash-gezeigt")) document.getElementById("splash").style.display = "none"; } catch (e) {}</script>
 
-  <!-- Ein Knopf für beides: Zahnrad öffnet die Einstellungen, dann wird es zum Haken („Fertig“).
+  <!-- Ein Knopf für beides: Der Regler öffnet die Einstellungen, dann wird er zum Haken („Fertig“).
        Er steht außerhalb der Bereiche, damit er beim Ausrollen oben stehen bleibt. -->
   <button id="einstellungen-knopf" class="symbolknopf" title="Einstellungen" aria-label="Einstellungen">
-    <svg class="zahnrad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    <svg class="zahnrad" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
     <svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
   </button>
 
+  <!-- „Heute“ füllt heute.js: oben der Tageslauf (Szene, Umschalter, Inhalt zur Tageszeit, Gym-Woche),
+       darunter das Wochenbild, ganz unten „Auf einen Blick“ (infos.js).
+       Die Farben hängen an data-zeit ganz oben an <html>: morgen, tag oder abend. -->
   <section id="heute">
-    <div class="kopfzeile">
-      <h2>Heute</h2>
-    </div>
-    <p id="heute-datum"></p>
-
-    <!-- Die Kästen füllt app.js automatisch -->
-    <div id="heute-kaesten"></div>
-
-    <!-- Wochenrückblick: aufklappbar, sonntags automatisch offen -->
-    <details id="wochenrueckblick">
-      <summary>Wochenrückblick</summary>
-      <div class="tagesleiste">
-        <button id="woche-zurueck" title="Vorherige Woche">‹</button>
-        <span id="woche-anzeige"></span>
-        <button id="woche-vor" title="Nächste Woche">›</button>
+    <div id="szene">
+      <div class="szene-bild" aria-hidden="true">
+        <div class="szene-mitte"><div class="szene-scheibe"></div></div>
+        <svg viewBox="0 0 390 130" preserveAspectRatio="none">
+          <path class="huegel" d="M0 62 C50 30 92 26 140 50 C190 76 232 20 286 22 C330 24 360 46 390 40 L390 130 L0 130 Z"/>
+          <path class="huegel-vorn" d="M0 96 C60 66 118 78 172 92 C236 108 300 62 390 84 L390 130 L0 130 Z"/>
+        </svg>
       </div>
-      <div id="wochenrueckblick-inhalt"></div>
-    </details>
+      <div class="szene-mitte szene-text">
+        <p id="heute-datum"></p>
+        <p id="heute-wetter"></p>
+        <div id="szene-inhalt"></div>
+      </div>
+    </div>
+
+    <div id="heute-raster">
+      <div id="tageslauf">
+        <div id="zeit-wahl" role="group" aria-label="Tageszeit"></div>
+        <div id="tag-inhalt"></div>
+        <div id="heute-blick"></div>   <!-- „Auf einen Blick“: Termine, Mails, Sport (füllt infos.js) -->
+      </div>
+
+      <div id="wochenbild" role="region" aria-label="Deine Woche"></div>
+
+      <div id="heute-mehr">
+        <!-- Body (füllt infos.js) -->
+        <div id="heute-kaesten"></div>
+      </div>
+    </div>
   </section>
 
   <section id="habits">
-    <h2>Habits</h2>
-    <!-- Datumsleiste zum Blättern (füllt app.js) – gleiche Leiste gibt es im Tagebuch -->
-    <div class="tagesleiste">
-      <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
-      <span class="tag-anzeige"></span>
-      <button class="tag-vor" title="Nächster Tag">›</button>
-    </div>
+    <!-- Kopf jedes Reiters: eine kleine Landschaft wie auf „Heute“ (das Bild setzt heute.js ein).
+         Darin die Datumsleiste zum Blättern (füllt app.js) – gleiche Leiste im Tagebuch und im Gym -->
+    <header class="szene-klein">
+      <div class="tagesleiste">
+        <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
+        <span class="tag-anzeige"></span>
+        <button class="tag-vor" title="Nächster Tag">›</button>
+      </div>
+      <h2>Habits</h2>
+    </header>
     <p class="frueherer-tag versteckt">
       Du bearbeitest einen früheren Tag. <button class="zu-heute">Zurück zu heute</button>
     </p>
@@ -131,7 +149,10 @@
 
   <!-- To-dos: Aufgaben eintippen, abhaken, sortieren (alles füllt todos.js) -->
   <section id="todos">
-    <h2>To-dos</h2>
+    <header class="szene-klein">
+      <p id="todo-stand" class="szene-zeile"></p>
+      <h2>To-dos</h2>
+    </header>
     <form id="todo-neu" class="neu-form">
       <input id="todo-neu-text" placeholder="Neue Aufgabe" autocomplete="off">
       <button type="submit" class="plus-knopf" aria-label="Hinzufügen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -147,7 +168,14 @@
   </section>
 
   <section id="tagebuch">
-    <h2>Tagebuch</h2>
+    <header class="szene-klein">
+      <div class="tagesleiste">
+        <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
+        <span class="tag-anzeige"></span>
+        <button class="tag-vor" title="Nächster Tag">›</button>
+      </div>
+      <h2>Tagebuch</h2>
+    </header>
 
     <!-- Affirmationen: einmal am Tag lesen. Aufgeklappt, bis „Heute gelesen“ gedrückt ist. -->
     <details id="affirmationen">
@@ -168,11 +196,6 @@
       </details>
     </details>
 
-    <div class="tagesleiste">
-      <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
-      <span class="tag-anzeige"></span>
-      <button class="tag-vor" title="Nächster Tag">›</button>
-    </div>
     <p class="frueherer-tag versteckt">
       Du bearbeitest einen früheren Tag. <button class="zu-heute">Zurück zu heute</button>
     </p>
@@ -196,16 +219,24 @@
 
   <!-- Body: Gesundheitsdaten mit Verlauf (Daten kommen später über Verbindungen) -->
   <section id="body">
-    <div class="kopfzeile">
+    <header class="szene-klein">
+      <p id="body-stand" class="szene-zeile"></p>
       <h2>Body</h2>
-    </div>
-    <p id="body-stand" class="hinweis"></p>
+      <button id="body-aktualisieren" class="symbolknopf" title="Jetzt aktualisieren" aria-label="Jetzt aktualisieren">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.55 8.41A8 8 0 1 1 12 5h1.2M10.2 2l3 3-3 3"/></svg>
+      </button>
+    </header>
     <div class="lade-huelle"><div id="body-inhalt"></div></div>
   </section>
 
   <!-- Untere Leiste zum Umschalten. data-bereich sagt, welche section der Knopf zeigt. -->
   <section id="gym">
-    <div class="kopfzeile">
+    <header class="szene-klein">
+      <div class="tagesleiste">
+        <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
+        <span class="tag-anzeige"></span>
+        <button class="tag-vor" title="Nächster Tag">›</button>
+      </div>
       <h2>Gym</h2>
       <!-- öffnet die Spotify-App auf dem Handy; es werden keine Daten mitgeschickt -->
       <a class="spotify-knopf" href="spotify://" title="Spotify öffnen" aria-label="Spotify öffnen">
@@ -216,12 +247,7 @@
           <path d="M7.1 15.6c2.9-.7 6-.4 8.6 1.1" stroke-width="1.5"/>
         </svg>
       </a>
-    </div>
-    <div class="tagesleiste">
-      <button class="tag-zurueck" title="Vorheriger Tag">‹</button>
-      <span class="tag-anzeige"></span>
-      <button class="tag-vor" title="Nächster Tag">›</button>
-    </div>
+    </header>
     <p class="frueherer-tag versteckt">
       Du bearbeitest einen früheren Tag. <button class="zu-heute">Zurück zu heute</button>
     </p>
@@ -282,15 +308,15 @@
        die von rechts hereinfahren. Die Piktogramme setzt app.js ein (data-bild). -->
   <section id="einstellungen" class="versteckt">
     <div class="einst-seite aktiv" data-seite="haupt">
-      <div class="kopfzeile">
+      <header class="szene-klein">
         <h2>Einstellungen</h2>
-      </div>
+      </header>
 
       <div class="einst-menue">
         <button class="einst-eintrag" data-ziel="reiter" data-bild="reiter"><span>Reiter</span></button>
         <button class="einst-eintrag" data-ziel="startseite" data-bild="sonne"><span>Startseite</span></button>
         <button class="einst-eintrag" data-ziel="gym" data-bild="hantel"><span>Gym</span></button>
-        <button class="einst-eintrag" data-ziel="daten" data-bild="daten"><span>Daten</span></button>
+        <button class="einst-eintrag" data-ziel="daten" data-bild="daten"><span>Daten</span><small id="backup-erinnerung"></small></button>
       </div>
 
       <!-- App-Version und Knopf zum Aktualisieren (löscht nur die Programm-Kopie, nie deine Einträge) -->
@@ -307,19 +333,19 @@
     </div>
 
     <div class="einst-seite" data-seite="reiter">
-      <div class="kopfzeile">
+      <header class="szene-klein">
         <button class="einst-zurueck symbolknopf" title="Zurück" aria-label="Zurück zu den Einstellungen" data-bild="zurueck"></button>
         <h2>Reiter</h2>
-      </div>
+      </header>
       <p class="hinweis">Welche Bereiche unten in der Leiste erscheinen.</p>
       <div id="einstellungen-reiter" class="schalter-liste"></div>
     </div>
 
     <div class="einst-seite" data-seite="startseite">
-      <div class="kopfzeile">
+      <header class="szene-klein">
         <button class="einst-zurueck symbolknopf" title="Zurück" aria-label="Zurück zu den Einstellungen" data-bild="zurueck"></button>
         <h2>Startseite</h2>
-      </div>
+      </header>
       <p class="hinweis">Was „Heute“ anzeigt.</p>
       <div id="einstellungen-kaesten" class="schalter-liste"></div>
 
@@ -345,10 +371,10 @@
     </div>
 
     <div class="einst-seite" data-seite="gym">
-      <div class="kopfzeile">
+      <header class="szene-klein">
         <button class="einst-zurueck symbolknopf" title="Zurück" aria-label="Zurück zu den Einstellungen" data-bild="zurueck"></button>
         <h2>Gym</h2>
-      </div>
+      </header>
       <h3>Split</h3>
       <div id="einstellungen-gym-split" class="segment"></div>
       <p id="einstellungen-gym-split-hinweis" class="hinweis"></p>
@@ -370,10 +396,10 @@
     </div>
 
     <div class="einst-seite" data-seite="daten">
-      <div class="kopfzeile">
+      <header class="szene-klein">
         <button class="einst-zurueck symbolknopf" title="Zurück" aria-label="Zurück zu den Einstellungen" data-bild="zurueck"></button>
         <h2>Daten</h2>
-      </div>
+      </header>
       <!-- Backup: alle Einträge als Datei sichern und wieder einspielen (alles bleibt auf dem Gerät) -->
       <h3>Daten sichern</h3>
       <p class="hinweis">Speichert alle Einträge als Datei auf deinem Handy. Sie enthält dein Tagebuch, bewahre sie privat auf.</p>
@@ -426,6 +452,8 @@
   <script src="body.js"></script>
   <script src="gymvorlagen.js"></script>
   <script src="todos.js"></script>
+  <script src="heute.js"></script>
+  <script src="infos.js"></script>
   <script src="app.js"></script>
   <script src="rundgang.js"></script>
 </body>

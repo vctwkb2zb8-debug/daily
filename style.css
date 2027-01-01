@@ -1,7 +1,8 @@
 /* ===== Farbpalette =====
    Alle Farben stehen hier an EINER Stelle (sogenannte CSS-Variablen).
    Weiter unten wird nur noch mit var(--name) auf sie verwiesen.
-   Dunkel: fast schwarz mit weißem Akzent, hell: weiß mit schwarzem Akzent (kein Farbton). */
+   Die App ist immer dunkel, egal wie das Handy eingestellt ist (seit v66). Farbe kommt nur aus der
+   Landschaft oben: Himmel, Sonne und Hügel je nach Tageszeit (data-zeit an <html>, setzt heute.js). */
 :root {
   /* Bewegung: ein gemeinsamer Satz Zeiten und Kurven für die ganze App (dazu bewegung.js).
      --kurve      = weiche Feder ohne Überschwingen (dieselbe wie WECHSEL_KURVE in bewegung.js):
@@ -15,19 +16,19 @@
   --zeit-kurz: 0.2s;          /* Farben, Ein- und Ausblenden */
   --zeit: 0.35s;              /* normale Bewegungen */
   --zeit-lang: 0.5s;          /* große Flächen */
-  --hintergrund: #0a0a0a;     /* Seitenhintergrund, passt zum Icon */
-  --flaeche: #141414;         /* Karten und Eingabefelder */
-  --flaeche-hell: #1e1e1e;    /* Knöpfe, Felder in Karten */
-  --rand: #262626;            /* feine Trennlinien */
-  --text: #ededed;
-  --text-leise: #8a8a8a;      /* Nebeninfos wie Datum */
-  --text-blass: #555555;      /* Inaktives, Platzhalter */
-  --akzent: #f2f2f2;          /* Akzent: erledigt, aktiv, Fortschritt. Dunkel: fast weiß, hell: schwarz */
-  --akzent-text: #0a0a0a;     /* Schrift auf dem Akzent */
-  --haken: var(--text);       /* Abhak-Felder (Habits, Gym): weiß im dunklen, schwarz im hellen Modus */
+  --hintergrund: #0d0d10;     /* Seitenhintergrund */
+  --flaeche: #17171a;         /* Karten und Eingabefelder */
+  --flaeche-hell: #222226;    /* Knöpfe, Felder in Karten */
+  --rand: #29292e;            /* feine Trennlinien */
+  --text: #ffffff;
+  --text-leise: #b3b3ba;      /* Nebeninfos wie Datum */
+  --text-blass: #74747c;      /* Inaktives, Platzhalter */
+  --akzent: #ffffff;          /* Akzent: erledigt, aktiv, Fortschritt */
+  --akzent-text: #0d0d10;     /* Schrift auf dem Akzent */
+  --haken: var(--text);       /* Abhak-Felder (Habits, Gym): weiß */
   --haken-text: var(--hintergrund);
   --warnung: #e08a7a;
-  --rand-stark: #3d3d3d;      /* Rand von Knöpfen */
+  --rand-stark: #4a4a52;      /* Rand von Knöpfen */
   --leiste: rgba(14, 14, 14, 0.94);   /* Pausen-Timer und fester Ersatz fürs Glas */
   /* Untere Leiste als schwebende Glas-Kapsel */
   --glas: rgba(34, 34, 34, 0.46);
@@ -38,36 +39,37 @@
   --nav-hoehe: 58px;
   --nav-unten: max(12px, calc(env(safe-area-inset-bottom) - 6px));   /* Abstand der Kapsel zum unteren Rand */
   --nav-oben: calc(var(--nav-unten) + var(--nav-hoehe));            /* so hoch reicht die Kapsel; alles darüber misst davon */
-  --radius: 12px;
+  --radius: 16px;
   --klimmzug-seite: #000000;  /* Ende der Satzpause: schwarze Seite, weiße Männchen */
   --klimmzug-strich: #ffffff;
-  color-scheme: dark;         /* Datumsauswahl & Tastatur passend zum Modus */
+  color-scheme: dark;         /* Datumsauswahl & Tastatur dunkel */
+  /* Landschaft: Morgen (Tag und Abend stehen direkt darunter) */
+  --himmel: #5b2f24;
+  --scheibe: #f5a558;
+  --huegel: #33201d;
+  --saeule: #8a4630;            /* heutige Spalte im Wochenbild */
+  --scheibe-ort: translate(-22px, -40px);         /* Sonne auf „Heute“, gemessen von rechts unten */
+  --scheibe-ort-klein: translate(-28px, -6px);    /* Sonne über den anderen Reitern */
+  --seitenrand: 24px;
+  --inhalt-breite: 560px;
 }
 
-/* Heller Modus (Handy auf „hell“): gleiche Namen, andere Farben – schwarz auf weiß */
-@media (prefers-color-scheme: light) {
-  :root {
-    --klimmzug-seite: #ffffff;  /* hell: weiße Seite, schwarze Männchen */
-    --klimmzug-strich: #000000;
-    --hintergrund: #ffffff;
-    --flaeche: #f3f3f2;
-    --flaeche-hell: #e8e8e6;
-    --rand: #e2e2e0;
-    --text: #111111;
-    --text-leise: #6a6a68;
-    --text-blass: #a3a3a0;
-    --akzent: #111111;        /* im hellen Modus: schwarz statt beige */
-    --akzent-text: #ffffff;
-    --warnung: #c4472f;
-    --rand-stark: #c9c9c6;
-    --leiste: rgba(255, 255, 255, 0.94);
-    --glas: rgba(255, 255, 255, 0.55);
-    --glas-kante: rgba(255, 255, 255, 0.75);
-    --glas-licht: rgba(255, 255, 255, 0.95);
-    --glas-schatten: 0 10px 30px rgba(0, 0, 0, 0.14);
-    --glas-pille: rgba(0, 0, 0, 0.07);
-    color-scheme: light;
-  }
+html[data-zeit="tag"] {
+  --himmel: #1f5068;
+  --scheibe: #f8e3a1;
+  --huegel: #17323f;
+  --saeule: #2b6e8f;
+  --scheibe-ort: translate(-20px, -168px);
+  --scheibe-ort-klein: translate(-28px, -44px);
+}
+
+html[data-zeit="abend"] {
+  --himmel: #1c2448;
+  --scheibe: #d5dcf0;
+  --huegel: #141a34;
+  --saeule: #3a4785;
+  --scheibe-ort: translate(-24px, -112px);
+  --scheibe-ort-klein: translate(-28px, -36px);
 }
 
 
@@ -86,28 +88,31 @@ body {
   line-height: 1.45;
   background: var(--hintergrund);
   color: var(--text);
-  margin: 0 auto;
-  max-width: 560px;              /* auf großen Bildschirmen nicht zu breit */
-  /* Oben/unten Platz für Statusleiste, Kamera-Aussparung und die untere Leiste */
-  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(var(--nav-oben) + 40px);
+  margin: 0;
+  padding-bottom: calc(var(--nav-oben) + 40px);   /* Platz für die untere Leiste */
   -webkit-font-smoothing: antialiased;
 }
 
-h2 {
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin: 0 0 4px;
+/* Die Landschaft oben geht über die volle Breite, der Rest bleibt in einer mittleren Spalte */
+section:not(#heute, #einstellungen) {
+  padding: 0 max(var(--seitenrand), calc((100% - var(--inhalt-breite)) / 2));
 }
 
-/* Zwischenüberschriften: klein, gesperrt, in Großbuchstaben */
-h3 {
-  font-size: 12px;
+h2 {
+  font-size: 27px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-leise);
-  margin: 36px 0 10px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+/* Zwischenüberschriften */
+h3 {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 44px 0 10px;
 }
 
 /* Alle Eingabefelder und Knöpfe: gleiche Grundform */
@@ -124,7 +129,7 @@ input,
 select,
 textarea {
   background: var(--flaeche);
-  border: 1px solid var(--rand);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   padding: 12px 14px;
   outline: none;
@@ -144,8 +149,8 @@ textarea::placeholder {
 button {
   background: var(--flaeche-hell);
   border: none;
-  border-radius: var(--radius);
-  padding: 11px 16px;
+  border-radius: 22px;           /* Kapsel wie „Gelesen“ auf „Heute“ */
+  padding: 11px 18px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -181,8 +186,9 @@ textarea {
   align-items: center;
   gap: 8px;
   background: none;
-  border: 1px solid var(--rand-stark);
-  padding: 10px 16px;
+  border: 1.5px solid var(--rand-stark);
+  min-height: 44px;
+  padding: 0 18px;
   margin: 12px 0;
   color: var(--text);
   font-size: 15px;
@@ -225,30 +231,27 @@ textarea {
   color: var(--hintergrund);
 }
 
-/* Umschalter mit mehreren Knöpfen (Einheit A/B/C, Split-Wahl): der aktive ist hell hinterlegt */
+/* Umschalter mit mehreren Knöpfen (Einheit A/B/C, Split-Wahl, Zeitraum): nur Text wie „Morgen, Tag, Abend“ */
 .segment {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin: 12px 0;
-  background: var(--flaeche);
-  border-radius: 14px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
 }
 
 .segment button {
-  flex: 1;
   min-width: 0;
-  padding: 10px 6px;
+  height: 44px;
+  padding: 0;
   font-size: 15px;
   background: none;
-  color: var(--text-leise);
+  color: #a2a2a9;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .segment button.aktiv {
-  background: var(--flaeche-hell);
   color: var(--text);
   font-weight: 600;
 }
@@ -336,7 +339,8 @@ nav {
 
 /* „Transparenz reduzieren“ (wo der Browser es meldet): wieder deckend, ohne Unschärfe */
 @media (prefers-reduced-transparency: reduce) {
-  nav {
+  nav,
+  html #pause {
     background: var(--leiste);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -387,42 +391,62 @@ nav button.aktiv {
 }
 
 
-/* ===== Kopfzeile: Überschrift links, Knopf rechts ===== */
-/* Die Überschrift jedes Reiters steht in der Mitte */
-section > h2,
-.kopfzeile h2 {
-  text-align: center;
+/* ===== Kopf der Reiter: kleine Landschaft wie auf „Heute“ ===== */
+/* Oben eine Zeile (Datum oder Stand), darunter groß der Name. Himmel, Sonne und Hügel setzt heute.js ein. */
+.szene-klein {
+  position: relative;
+  box-sizing: border-box;
+  min-height: calc(env(safe-area-inset-top) + 196px);
+  margin: 0 calc(50% - 50vw) 8px;            /* über die volle Breite */
+  padding: calc(env(safe-area-inset-top) + 21px) calc(50vw - 50%) 0;
+  background: var(--himmel);
 }
 
-#heute-datum,
-#body-stand {
-  text-align: center;           /* die Zeile darunter gehört dazu */
+.szene-klein > :not(.szene-bild) {
+  position: relative;            /* Text liegt über der Landschaft */
 }
 
-.kopfzeile {
-  position: relative;            /* daran richtet sich der Knopf rechts aus */
+.szene-klein h2 {
+  margin-top: 8px;
+  font-size: 33px;
+  line-height: 1.16;
+}
+
+.szene-klein .szene-scheibe {
+  width: 84px;
+  height: 84px;
+  transform: var(--scheibe-ort-klein);
+}
+
+.szene-klein .szene-bild svg {
+  height: 78px;
+}
+
+/* Die Zeile über dem Namen, z. B. „3 offen“ oder der Stand der Garmin-Daten */
+.szene-zeile {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 38px;
-}
-
-/* Knopf in der Kopfzeile: rechts, ohne die Überschrift aus der Mitte zu schieben */
-.kopfzeile .symbolknopf {
-  position: absolute;
-  right: 0;
-}
-
-.kopfzeile h2 {
+  min-height: 44px;
   margin: 0;
+  padding-right: 56px;           /* rechts sitzt manchmal ein Knopf */
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Knopf oben rechts (Body: aktualisieren) */
+.szene-klein > .symbolknopf {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 24px);
+  right: max(var(--seitenrand), calc((100% - var(--inhalt-breite)) / 2));
 }
 
 
 /* Spotify: kleiner grüner Kreis oben rechts im Gym. „fixed“ = er bleibt beim Scrollen stehen */
-.spotify-knopf {
+.szene-klein > .spotify-knopf {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 26px);
-  right: max(20px, calc((100% - 560px) / 2));
+  right: max(var(--seitenrand), calc((100% - var(--inhalt-breite)) / 2));
   z-index: 6;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);  /* hebt ihn vom Inhalt darunter ab */
   width: 34px;
@@ -457,7 +481,7 @@ section > h2,
   background: none;
   padding: 8px;
   margin-right: -8px;            /* bündig mit dem rechten Rand */
-  color: var(--text-leise);
+  color: var(--text);
 }
 
 .symbolknopf svg {
@@ -478,7 +502,7 @@ section > h2,
 #einstellungen-knopf {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 24px);
-  right: max(12px, calc((100% - 560px) / 2 - 8px));
+  right: max(16px, calc((100% - 560px) / 2 + 16px));   /* das Symbol endet am Seitenrand von „Heute“ (24 px) */
   margin: 0;
   z-index: 7;
   width: 38px;
@@ -520,8 +544,7 @@ section > h2,
   overflow-y: auto;
   overscroll-behavior: contain;  /* dahinter scrollt nichts mit */
   box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top) + 20px) max(20px, calc((100% - 560px) / 2))
-    calc(var(--nav-oben) + 40px);
+  padding: 0 max(var(--seitenrand), calc((100% - var(--inhalt-breite)) / 2)) calc(var(--nav-oben) + 40px);
   background: inherit;           /* deckt die Seite darunter ab */
   transform: translateX(100%);
   visibility: hidden;            /* erst nach dem Wegfahren unsichtbar */
@@ -542,20 +565,23 @@ section > h2,
   transition: transform 0.42s var(--kurve-blatt), opacity 0.42s, visibility 0s;
 }
 
-/* Zurück-Pfeil links neben der Überschrift */
-.kopfzeile .einst-zurueck {
+/* Zurück-Pfeil in der Zeile über dem Namen. Die erste Ebene hat keinen, der Name bleibt auf gleicher Höhe. */
+.szene-klein > .einst-zurueck {
+  position: relative;
+  top: 3px;
   right: auto;
-  left: 0;
-  margin: 0 0 0 -8px;
+  display: block;
+  height: 38px;
+  margin: 0 0 6px -8px;
 }
 
-/* Menü der ersten Ebene: eine Karte mit Zeilen */
+.einst-seite[data-seite="haupt"] .szene-klein h2 {
+  margin-top: 52px;
+}
+
+/* Menü der ersten Ebene: offene Zeilen */
 .einst-menue {
-  margin-top: 20px;
-  border: 1px solid var(--rand);
-  border-radius: 18px;
-  background: var(--flaeche);
-  overflow: hidden;
+  margin-top: 12px;
 }
 
 .einst-eintrag {
@@ -563,8 +589,9 @@ section > h2,
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-height: 56px;
   margin: 0;
-  padding: 16px;
+  padding: 8px 0;
   border-radius: 0;
   background: none;
   color: var(--text);
@@ -572,12 +599,14 @@ section > h2,
   text-align: left;
 }
 
-.einst-eintrag + .einst-eintrag {
-  border-top: 1px solid var(--rand);
-}
-
 .einst-eintrag span {
   flex: 1;
+}
+
+/* Erinnerung ans Backup, steht neben „Daten“ */
+.einst-eintrag small {
+  font-size: 13px;
+  color: var(--text-leise);
 }
 
 .einst-eintrag .symbol {
@@ -587,44 +616,32 @@ section > h2,
 }
 
 .einst-eintrag:active {
-  transform: none;               /* die Zeile färbt sich, statt zu schrumpfen */
-  background: var(--flaeche-hell);
+  transform: scale(0.98);
 }
 
-/* die Überschrift ist so hoch wie die von „Heute“, der Knopf passt daneben */
-#einstellungen .kopfzeile {
-  min-height: 46px;
-}
-
-
-/* ===== Datumsleiste (Habits, Tagebuch, Gym, Wochenrückblick) ===== */
+/* ===== Datumsleiste (Habits, Tagebuch, Gym) ===== */
 .tagesleiste {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 20px 0 8px;
+  height: 44px;
+  margin-left: -14px;            /* der Pfeil selbst steht am Seitenrand */
 }
 
 .tagesleiste button {
   width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 20px;
+  height: 44px;
+  padding: 0 0 3px;
+  font-size: 24px;
   line-height: 1;
-  background: var(--flaeche);
-  color: var(--text-leise);
+  background: none;
 }
 
 .tagesleiste button:disabled {
-  opacity: 0.3;                  /* „›“ ist blass, wenn man schon bei heute ist */
+  opacity: 0.35;                 /* „›“ ist blass, wenn man schon bei heute ist */
   cursor: default;
 }
 
-.tag-anzeige,
-#woche-anzeige {
-  flex: 1;
-  text-align: center;
+.tag-anzeige {
   font-size: 15px;
   font-weight: 500;
 }
@@ -636,9 +653,8 @@ section > h2,
   justify-content: space-between;
   gap: 8px;
   background: var(--flaeche);
-  border-left: 2px solid var(--akzent);
-  border-radius: 4px var(--radius) var(--radius) 4px;
-  padding: 10px 12px;
+  border-radius: var(--radius);
+  padding: 10px 10px 10px 16px;
   font-size: 14px;
   color: var(--text-leise);
 }
@@ -650,169 +666,829 @@ section > h2,
 }
 
 
-/* ===== Startseite ===== */
-#heute-datum {
-  color: var(--text-leise);
-  margin: 0 0 24px;
-}
+/* ===== „Heute“: Tageslauf und Wochenbild (heute.js) ===== */
 
-/* Erster Start: „Wie heißt du?“ */
-#name-form {
+/* --- Szene --- */
+#szene {
+  position: relative;
+  min-height: calc(392px + env(safe-area-inset-top));
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
+  background: var(--himmel);
 }
 
-#name-form label {
-  flex: 1 1 100%;
+/* Zieht man die Seite über den oberen Rand, kommt noch mehr Himmel */
+#szene::before,
+.szene-klein::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 600px;
+  background: inherit;
+}
+
+/* Deckt die Nahtstelle unten ab: sonst schimmert beim Runden auf ganze Pixel eine feine Linie Himmel durch */
+#szene::after,
+.szene-klein::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--hintergrund);
+}
+
+.szene-bild {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Mittlere Spalte: auf dem Handy die ganze Breite, auf großen Bildschirmen begrenzt */
+.szene-mitte {
+  position: relative;
+  width: 100%;
+  max-width: var(--inhalt-breite);
+  height: 100%;
+  margin: 0 auto;
+}
+
+.szene-scheibe {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--scheibe);
+  transform: var(--scheibe-ort);
+}
+
+.szene-bild svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 130px;
+}
+
+.huegel {
+  fill: var(--huegel);
+}
+
+.huegel-vorn {
+  fill: var(--hintergrund);
+}
+
+.szene-text {
+  box-sizing: border-box;
+  height: auto;
+  padding: calc(env(safe-area-inset-top) + 84px) var(--seitenrand) 118px;
+}
+
+#heute-datum {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 21px);
+  left: var(--seitenrand);
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 44px;
+}
+
+/* Wetter von heute, klein unter dem Datum. Ist keins da, steht das Datum allein in der Mitte der Zeile. */
+#heute-datum:has(+ #heute-wetter:not(:empty)) {
+  line-height: 24px;
+}
+
+#heute-wetter {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 45px);
+  left: var(--seitenrand);
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+#szene-inhalt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.szene-titel {
+  max-width: 310px;
+  margin: 0;
+  font-size: 33px;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+/* Lange Sätze werden kleiner, damit sie in die Szene passen */
+.szene-titel.stufe-1 { font-size: 27px; line-height: 1.2; }
+.szene-titel.stufe-2 { font-size: 22px; line-height: 1.25; letter-spacing: -0.015em; }
+.szene-titel.stufe-3 { font-size: 18px; line-height: 1.35; letter-spacing: -0.005em; }
+
+html[data-zeit="tag"] #heute .szene-titel {
+  max-width: 200px;              /* rechts steht die Sonne */
+}
+
+html[data-zeit="abend"] #heute .szene-titel {
+  max-width: none;
+}
+
+.szene-knopf {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #17120f;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.szene-feld {
+  width: 200px;                  /* rechts daneben steht der Mond */
+  height: 120px;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid #8f9ac0;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 17px;
+  line-height: 1.45;
+  resize: none;
+}
+
+.szene-feld:focus {
+  border-color: #ffffff;
+}
+
+.szene-feld::placeholder {
+  color: #c3cae0;
+}
+
+/* --- Darunter: eine Spalte auf dem Handy, zwei auf dem iPad --- */
+#heute-raster {
+  box-sizing: border-box;
+  max-width: var(--inhalt-breite);
+  margin: 0 auto;
+  padding: 0 var(--seitenrand);
+}
+
+/* Umschalter: liegt noch auf dem vorderen Hügel */
+#zeit-wahl {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: -14px;
+}
+
+#zeit-wahl button {
+  min-width: 84px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  color: #a2a2a9;
+  text-align: center;
+}
+
+#zeit-wahl button:first-child { text-align: left; }
+#zeit-wahl button:last-child { text-align: right; }
+
+#zeit-wahl button[aria-pressed="true"] {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#tag-inhalt {
+  min-height: 116px;
+  padding: 10px 0 22px;
+}
+
+.heute-gross {
+  margin: 8px 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.heute-neben {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--text-leise);
 }
 
-#name-form input {
-  flex: 1;
+/* abends: Text unter den Habit-Kreisen */
+.habit-kreise ~ .heute-neben {
+  margin-top: 20px;
+}
+
+.habit-kreise ~ .heute-neben:not(.versteckt) ~ .heute-neben {
+  margin-top: 4px;
+}
+
+.heute-textknopf {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--text-leise);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Runde Habits */
+.habit-kreise {
+  display: flex;
+  justify-content: space-between;
+}
+
+.habit-kreise.viele {
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--seitenrand));   /* beim Schieben laufen sie bis an den Rand */
+  padding: 0 calc(var(--seitenrand) - 6px);
+  scroll-padding: 0 calc(var(--seitenrand) - 6px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.habit-kreise.viele::-webkit-scrollbar {
+  display: none;
+}
+
+.habit-kreis {
+  flex: 0 1 76px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  color: #d6d6da;
+  scroll-snap-align: start;
 }
 
-/* Wenige Karten, darin eine Zeile pro Sache */
-.heute-karte {
-  background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: 18px;
-  padding: 0 16px;
-  margin-bottom: 10px;
+.habit-kreise.viele .habit-kreis {
+  flex-shrink: 0;
 }
 
-/* Die Zeile ist ein Knopf (Reiter), ein Link (andere App) oder nur Text */
-.heute-zeile {
+.kreis {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 12px 0;
+  justify-content: center;
+  border: 1.5px solid #6c6c74;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.kreis .symbol {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.7;
+}
+
+.kreis-buchstabe {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.habit-kreis.an .kreis {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #0d0d10;
+}
+
+.habit-kreis.halb .kreis {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-color: #ffffff;
+}
+
+/* ½ geschafft: das Zeichen wechselt von Symbol zu ½ */
+.kreis-halb {
+  position: absolute;
+  font-size: 22px;
+  font-weight: 600;
+  opacity: 0;
+}
+
+.habit-kreis.halb .kreis > * { opacity: 0; }
+.habit-kreis.halb .kreis > .kreis-halb { opacity: 1; }
+
+/* Lange Namen: höchstens zwei Zeilen */
+.kreis-name {
+  width: calc(100% + 8px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.kreis-name.lang {
+  font-size: 12px;
+}
+
+/* To-dos am Tag */
+.heute-todos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.heute-todos .heute-textknopf {
+  align-self: flex-start;
+}
+
+.heute-todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 6px 0;
   background: none;
-  border-radius: 0;
+  font-size: 17px;
+  line-height: 1.3;
   text-align: left;
-  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.heute-todo.an {
+  color: #a2a2a9;
+}
+
+/* Ring mit Haken: To-dos (24 px) und heutige Spalte im Wochenbild (30 px) */
+.ring {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #85858d;
+  border-radius: 50%;
+  color: #0d0d10;
+}
+
+.ring .symbol {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.an > .ring {
+  background-color: #ffffff;
+  border-color: #ffffff;
+}
+
+.an > .ring .symbol {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- Deine Woche --- */
+#wochenbild {
+  --spalte: 30px;
+  --spalte-heute: 52px;
+  margin: 70px -6px 0 0;         /* rechts etwas näher an den Rand, damit die Tafel Platz hat */
+}
+
+.woche-text {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-leise);
+}
+
+.woche-tafel {
+  position: relative;
+  margin-top: 28px;
+  padding: 8px 0 12px;
+}
+
+.woche-reihe {
+  position: relative;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: var(--spalten);
+  align-items: center;
+  justify-items: center;
+}
+
+/* Die farbige Säule hinter der heutigen Spalte */
+.woche-farbe {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+.woche-farbe span {
+  grid-row: 1;
+  border-radius: 26px;
+  background: var(--saeule);
+}
+
+.woche-kopf {
+  min-height: 48px;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  color: #a2a2a9;
+}
+
+.woche-kopf .heute {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.woche-name {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 2px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.woche-titel {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;         /* lange Namen: höchstens zwei Zeilen */
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.woche-titel.lang {
+  font-size: 13px;               /* ein sehr langes Wort soll nicht umbrechen */
+}
+
+.woche-stand {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-leise);
+}
+
+.punkt {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #77777f;           /* nicht erledigt */
+}
+
+.punkt.kommt { background: #4b4b53; }                       /* noch nicht dran */
+.punkt.an { width: 20px; height: 20px; background: #ffffff; }
+.punkt.halb { width: 12px; height: 12px; background: #ffffff; }
+
+.woche-heute {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+}
+
+.woche-heute .ring {
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ffffff;
+}
+
+.woche-heute .symbol {
+  width: 17px;
+  height: 17px;
+}
+
+.halb-zeichen {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  opacity: 0;
+}
+
+.woche-heute.halb .halb-zeichen {
+  opacity: 1;
+}
+
+/* --- Auf einen Blick: Termine, Mails, Sport, darunter Body (infos.js) --- */
+#heute-blick {
+  margin-top: 26px;
+}
+
+#heute-mehr {
+  margin-top: 52px;
+}
+
+/* Ein Block = kleine Kopfzeile, darunter offene Zeilen. Oft ist er ganz antippbar. */
+.info-block {
+  display: block;
+  width: 100%;
+  margin: 28px 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
   color: var(--text);
+  text-align: left;
   text-decoration: none;
   transition: transform var(--zeit) var(--kurve), opacity var(--zeit-kurz) var(--kurve);
   -webkit-tap-highlight-color: transparent;
 }
 
-.heute-zeile + .heute-zeile {
-  border-top: 1px solid var(--rand);
-}
-
-/* gibt schon beim Berühren nach */
-a.heute-zeile:active,
-button.heute-zeile:active {
+:is(a, button).info-block:active {
   transform: scale(0.98);
   opacity: 0.7;
 }
 
-.heute-zeile > .symbol {
-  flex: none;
+.info-kopf {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 13px;
   color: var(--text-leise);
 }
 
-.heute-zeile > .zeile-pfeil {
-  width: 16px;
-  height: 16px;
+.info-stand {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.zeile-text {
+.info-stand .symbol {
+  width: 15px;
+  height: 15px;
+}
+
+.info-zeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 5px 0;
+  box-sizing: border-box;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+/* Uhrzeit oder Tag: gleich breit, damit die Texte untereinander stehen */
+.info-links {
+  flex: none;
+  width: 72px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-leise);
+}
+
+.info-text {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
   overflow-wrap: anywhere;
 }
 
-.zeile-klein {
+.info-unter {
+  display: block;
+  margin-top: 2px;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--text-leise);
 }
 
-.zeile-wert {
-  font-size: 14px;
+.info-zeile.vorbei { opacity: 0.5; }
+.info-zeile.naechster { font-weight: 600; }
+.info-zeile.naechster .info-links { color: var(--text); }
+.info-zeile.naechster .info-unter { font-weight: 400; }
+
+/* Sport: ein Punkt je geplantem Mal */
+.info-punkte {
+  display: flex;
+  gap: 6px;
+}
+
+.info-punkte span {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1.5px solid #6c6c74;
+  border-radius: 50%;
+}
+
+.info-punkte .an {
+  border-color: #ffffff;
+  background: #ffffff;
+}
+
+.info-wert {
+  width: 52px;
+  font-size: 13px;
+  text-align: right;
   white-space: nowrap;
   color: var(--text-leise);
 }
 
-.heute-zeile.fertig .zeile-name {
-  color: var(--text-leise);
+/* Body: wie erholt (Zeichen im Kreis, Überschrift, was das heißt), darunter die Werte nebeneinander.
+   Dieselbe Tagesform steht größer oben im Reiter „Body“. */
+.tagesform {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-/* Wecker-Feld bei der Schlafenszeit (unter 16 px zoomt das iPhone hinein) */
-.zeile-klein input {
-  padding: 2px 6px;
-  margin-left: 4px;
-  font-size: 16px;
-  border-radius: 6px;
+.info-block .tagesform {
+  margin-top: 12px;
 }
 
-/* Status rechts: leerer Ring = offen, gefüllter Kreis mit Haken = erledigt */
-.status {
+.tagesform-zeichen {
   flex: none;
-  width: 22px;
-  height: 22px;
-  box-sizing: border-box;
-  border: 1.5px solid var(--text-blass);
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--haken-text);
+  border-radius: 50%;
+  color: var(--ampel, var(--text-leise));
+  background: color-mix(in srgb, var(--ampel, var(--text-leise)) 16%, transparent);
 }
 
-.heute-zeile.fertig .status {
-  background: var(--haken);
-  border-color: var(--haken);
+.tagesform-zeichen .symbol {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
 }
 
-.status .symbol {
-  width: 13px;
-  height: 13px;
-  stroke-width: 2.4;
+.tagesform-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text-leise);
 }
 
-/* Wochenrückblick */
-#wochenrueckblick {
-  border-bottom: 1px solid var(--rand);
-  padding: 18px 0;
+.tagesform-text strong {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--text);
 }
 
-#wochenrueckblick summary {
+.tagesform-text strong.lang {
   font-size: 17px;
-  font-weight: 500;
+  line-height: 1.3;
 }
 
-#wochenrueckblick h3 {
-  margin: 24px 0 6px;
+.info-werte {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
 }
 
-#wochenrueckblick ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 15px;
+.info-werte > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
   color: var(--text-leise);
 }
 
-#wochenrueckblick li {
-  padding: 3px 0;
+.info-werte strong {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
-#wochenrueckblick p {
-  margin: 0;
-  color: var(--text-leise);
-  font-size: 15px;
+.info-werte .info-schnitt {
+  color: #7f7f87;
 }
+
+#mailcode-knopf {
+  margin-top: 32px;
+}
+
+/* --- Bewegung --- */
+/* Haken: 0,3 s. Farben und Scheibe: 0,7 s, aber nur nach einem Tipp auf den Umschalter (Klasse „weich“) */
+.kreis,
+.kreis > *,
+.ring,
+.ring .symbol,
+.heute-todo,
+.halb-zeichen {
+  transition: background-color 0.3s var(--kurve), border-color 0.3s var(--kurve), color 0.3s var(--kurve),
+    opacity 0.3s var(--kurve), transform 0.3s var(--kurve);
+}
+
+#heute.weich :is(#szene, .szene-scheibe, .huegel, .woche-farbe span) {
+  transition: background-color 0.7s cubic-bezier(0.3, 0.8, 0.3, 1), fill 0.7s cubic-bezier(0.3, 0.8, 0.3, 1),
+    transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #heute :is(.kreis, .kreis > *, .ring, .symbol, .heute-todo, .halb-zeichen),
+  #heute.weich :is(#szene, .szene-scheibe, .huegel, .woche-farbe span) {
+    transition: none;
+  }
+}
+
+/* Sichtbarer Rahmen, wenn man mit der Tastatur bedient */
+#heute button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Sehr schmale Handys */
+@media (max-width: 350px) {
+  #wochenbild {
+    --spalte: 24px;
+    --spalte-heute: 46px;
+  }
+}
+
+/* iPad: Szene über die volle Breite, darunter links der Tag, rechts die Woche und Body */
+@media (min-width: 800px) {
+  #heute {
+    --seitenrand: 40px;
+    --inhalt-breite: 1080px;
+  }
+
+  #heute-raster {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "tag woche" "tag mehr";
+    column-gap: 48px;
+  }
+
+  #tageslauf { grid-area: tag; }
+  #wochenbild { grid-area: woche; margin: 0; }
+  #heute-mehr { grid-area: mehr; }
+
+  /* genug Platz nach unten: viele Habits brechen um, statt seitlich zu laufen */
+  .habit-kreise.viele {
+    flex-wrap: wrap;
+    gap: 18px 6px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .szene-titel { max-width: 480px; }
+  html[data-zeit="tag"] #heute .szene-titel { max-width: 480px; }
+  .szene-feld { width: 420px; }
+  #szene .szene-scheibe { right: 40px; }
+
+  #einstellungen-knopf {
+    right: max(32px, calc((100% - 1080px) / 2 + 32px));
+  }
+}
+
+@media (min-width: 1000px) {
+  #heute-raster { column-gap: 72px; }
+  #wochenbild { --spalte: 38px; --spalte-heute: 56px; }
+}
+
 
 
 /* ===== Habits ===== */
@@ -821,7 +1497,6 @@ button.heute-zeile:active {
   list-style: none;
   padding: 0;
   margin: 8px 0 16px;
-  border-top: 1px solid var(--rand);
 }
 
 #habit-liste li ,
@@ -829,7 +1504,6 @@ button.heute-zeile:active {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-bottom: 1px solid var(--rand);
 }
 
 /* Jedes Habit ist ein großer Knopf über die ganze Breite */
@@ -840,8 +1514,10 @@ button.heute-zeile:active {
   align-items: center;
   gap: 14px;
   text-align: left;
-  padding: 15px 0;
+  min-height: 54px;
+  padding: 6px 0;
   font-size: 17px;
+  line-height: 1.3;
   background: none;
   border-radius: 0;
 }
@@ -851,10 +1527,10 @@ button.heute-zeile:active {
   position: relative;
   transition: background var(--zeit-kurz) var(--kurve), border-color var(--zeit-kurz) var(--kurve), color var(--zeit-kurz) var(--kurve);
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   box-sizing: border-box;
-  border: 1.5px solid var(--text-blass);
+  border: 1.5px solid #85858d;
   border-radius: 50%;            /* rund wie der Status-Ring auf „Heute“ */
   display: flex;
   align-items: center;
@@ -877,9 +1553,9 @@ button.heute-zeile:active {
   color: var(--haken-text);
 }
 
-#habit-liste .erledigt ,
-#todo-liste .erledigt  {
-  color: var(--text-leise);
+#habit-liste .erledigt,
+#todo-liste .erledigt {
+  color: #a2a2a9;
 }
 
 /* Teilweise: Kästchen mit Akzent-Rand */
@@ -944,15 +1620,17 @@ button.heute-zeile:active {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 28px;
+  margin-top: 44px;
 }
 
 #happy label {
-  color: var(--text-leise);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 #happy-wert {
-  font-size: 28px;
+  font-size: 33px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -967,7 +1645,7 @@ button.heute-zeile:active {
   padding: 0;
   border: none;
   border-radius: 1px;
-  background: var(--rand);
+  background: var(--rand-stark);
 }
 
 #happy-regler::-webkit-slider-thumb {
@@ -996,13 +1674,22 @@ button.heute-zeile:active {
   display: block;
   width: 100%;
   box-sizing: border-box;        /* Rand zählt zur Breite, sonst ragt das Feld rechts raus */
+  padding: 12px 0;               /* nur eine Linie, wie „Was war heute gut?“ */
+  border: 0;
+  border-bottom: 1px solid var(--rand-stark);
+  border-radius: 0;
+  background: none;
+  font-size: 17px;
 }
 
 /* Eine Zeile = Feld (+ Kreuz zum Entfernen bei jedem Feld ab dem zweiten, rechts im Feld) */
 .tagebuch-zeile {
   position: relative;
   margin-bottom: 8px;
-  border-radius: var(--radius);  /* die Halte-Füllung beim Entfernen folgt der Rundung */
+}
+
+.tagebuch-feld:focus {
+  border-color: #ffffff;
 }
 
 .tagebuch-zeile:has(.tagebuch-entfernen) .tagebuch-feld {
@@ -1026,23 +1713,23 @@ button.heute-zeile:active {
 /* „+“-Knopf unter jeder Liste: ein weiteres Feld */
 .tagebuch-plus {
   display: block;
-  width: 100%;
-  padding: 8px;
-  font-size: 20px;
+  width: 44px;
+  height: 44px;
+  margin-top: 14px;
+  padding: 0;
+  border: 1.5px solid #6c6c74;
+  border-radius: 50%;
+  font-size: 22px;
   line-height: 1;
-  color: var(--text-leise);
   background: none;
-  border: 1px dashed var(--rand);
 }
 
 /* Archiv: jeder frühere Tag eine aufklappbare Zeile */
 #tagebuch-archiv {
   color: var(--text-leise);
-  border-top: 1px solid var(--rand);
 }
 
 #tagebuch-archiv details {
-  border-bottom: 1px solid var(--rand);
   padding: 14px 0;
   color: var(--text);
 }
@@ -1075,27 +1762,24 @@ button.heute-zeile:active {
 #affirmationen-text li {
   font-size: 19px;
   line-height: 1.5;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rand);
+  padding: 10px 0;
 }
 
-/* Die besondere Zeile („! …“): größer, zwischen zwei Akzent-Linien */
+/* Die besondere Zeile („! …“): größer */
 .hervorgehoben {
-  margin: 28px 0;
-  padding: 20px 4px;
-  font-size: 21px;
-  font-weight: 500;
-  line-height: 1.4;
-  text-align: center;
-  border-top: 1px solid var(--akzent);
-  border-bottom: 1px solid var(--akzent);
+  margin: 24px 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 
 #affirmationen-gelesen {
   display: block;
-  width: 100%;
-  margin-top: 24px;
-  padding: 15px;
+  height: 44px;
+  margin-top: 20px;
+  padding: 0 20px;
+  font-size: 15px;
   font-weight: 600;
   background: var(--text);
   color: var(--hintergrund);
@@ -1117,8 +1801,8 @@ button.heute-zeile:active {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border: 1px solid var(--rand-stark);
-  border-radius: var(--radius);
+  border: 1.5px solid var(--rand-stark);
+  border-radius: 22px;
   color: var(--text);
   font-size: 15px;
   font-weight: 500;
@@ -1150,17 +1834,21 @@ button.heute-zeile:active {
 
 
 /* ===== Gym ===== */
-/* Eine Übung = eine ruhige Karte */
+#gym-uebungen {
+  margin-top: 28px;
+}
+
+/* Eine Übung steht offen da, der Abstand trennt */
 .gym-uebung {
-  background: var(--flaeche);
-  border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 10px;
+  margin: 0 0 32px;
 }
 
 .gym-uebung strong {
   display: block;
-  font-weight: 500;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 /* Kleine graue Zeile: Gewichtsart */
@@ -1198,8 +1886,7 @@ button.heute-zeile:active {
   width: 58px;
   padding: 9px 6px;
   text-align: center;
-  background: var(--flaeche-hell);
-  border-color: transparent;
+  background: var(--flaeche);
 }
 
 /* Vorgefüllter Vorschlag, noch nicht bestätigt: blass */
@@ -1216,6 +1903,8 @@ button.heute-zeile:active {
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1.5px solid #6c6c74;
+  background: none;
   color: var(--text-leise);
 }
 
@@ -1229,6 +1918,7 @@ button.heute-zeile:active {
 /* Gemachter Satz: Haken im Akzent */
 .gym-satz.gemacht .gym-haken,
 .gym-haken-karte.gemacht .gym-haken {
+  border-color: var(--haken);
   background: var(--haken);
   color: var(--haken-text);
 }
@@ -1249,7 +1939,6 @@ button.heute-zeile:active {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-bottom: 1px solid var(--rand);
   padding: 6px 0;
 }
 
@@ -1309,15 +1998,16 @@ button.heute-zeile:active {
 }
 
 /* Fortschritt */
-#gym-fortschritt {
-  margin-top: 20px;
-  border-top: 1px solid var(--rand);
-  padding-top: 18px;
+#gym-fortschritt,
+#gym-verlauf,
+#habits-verlauf {
+  margin-top: 40px;
 }
 
-#gym-fortschritt summary {
-  font-size: 17px;
-  font-weight: 500;
+:is(#gym-fortschritt, #gym-verlauf, #habits-verlauf) > summary {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* Ring mit Text daneben */
@@ -1407,7 +2097,6 @@ button.heute-zeile:active {
   gap: 8px;
   font-size: 14px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--rand);
 }
 
 .gym-fortschritt-zeile .wert {
@@ -1444,17 +2133,14 @@ button.heute-zeile:active {
   box-sizing: border-box;
 }
 
-.schalter-liste {
-  border-top: 1px solid var(--rand);
-}
-
 /* Eine Zeile: Text links, Schalter oder Eingabe rechts */
 .einstellung-zeile {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rand);
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 5px 0;
 }
 
 .einstellung-zeile > span:first-child {
@@ -1494,7 +2180,7 @@ button.heute-zeile:active {
   padding: 0;
   border: none;
   border-radius: 14px;
-  background: var(--rand);
+  background: #3a3a41;
   cursor: pointer;
   transition: background var(--zeit-kurz) var(--kurve);
 }
@@ -1534,26 +2220,12 @@ button.heute-zeile:active {
 }
 
 
-/* Verlauf: gleiche Trennlinie wie beim Fortschritt, jeder Tag aufklappbar */
-#gym-verlauf {
-  margin-top: 20px;
-  border-top: 1px solid var(--rand);
-  padding-top: 18px;
-}
-
-#gym-verlauf > summary {
-  font-size: 17px;
-  font-weight: 500;
-}
-
 #gym-verlauf details {
-  border-bottom: 1px solid var(--rand);
   padding: 14px 0;
 }
 
 #gym-verlauf details:first-child {
   margin-top: 10px;
-  border-top: 1px solid var(--rand);
 }
 
 /* Eine Übung: Name links, Sätze rechts */
@@ -1575,19 +2247,24 @@ button.heute-zeile:active {
 /* ===== Pausen-Timer: Leiste direkt über der unteren Navigation ===== */
 #pause {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: 16px;
+  right: 16px;
   bottom: calc(var(--nav-oben) + 8px);
   z-index: 5;
+  max-width: 420px;
+  box-sizing: border-box;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px;
-  background: var(--leiste);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--rand);
+  padding: 7px 7px 7px 22px;
+  background: var(--glas);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glas-kante);
+  border-radius: 999px;
+  box-shadow: var(--glas-schatten), inset 0 1px 0 var(--glas-licht);
 }
 
 #pause-text {
@@ -1692,28 +2369,17 @@ button.heute-zeile:active {
 }
 
 /* ===== Habit-Verlauf: Tabelle der letzten Tage ===== */
-#habits-verlauf {
-  margin-top: 20px;
-  border-top: 1px solid var(--rand);
-  padding-top: 18px;
-}
-
-#habits-verlauf > summary {
-  font-size: 17px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
 /* Seitlich wischen; die Namen links bleiben stehen */
 .verlauf-wischen {
   overflow-x: auto;
-  margin: 12px -20px 0;
-  padding: 0 20px;
+  margin: 12px calc(-1 * var(--seitenrand)) 0;
+  padding: 0 var(--seitenrand);
   -webkit-overflow-scrolling: touch;
 }
 
 .verlauf-tabelle {
-  border-collapse: collapse;
+  border-collapse: separate;   /* nur so wirkt der Schatten der Namensspalte */
+  border-spacing: 0;
   font-size: 12px;
 }
 
@@ -1723,7 +2389,6 @@ button.heute-zeile:active {
   height: 30px;
   padding: 0 2px;
   text-align: center;
-  border-bottom: 1px solid var(--rand);
   color: var(--text-leise);
   font-weight: 400;
 }
@@ -1738,6 +2403,7 @@ button.heute-zeile:active {
   padding-right: 8px;
   text-align: left;
   background: var(--hintergrund);
+  box-shadow: calc(-1 * var(--seitenrand)) 0 0 var(--hintergrund);   /* deckt auch den Rand links ab */
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -1802,25 +2468,8 @@ button.heute-zeile:active {
   --body-vo2: #e24d8b;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --body-schlaf: #6a4ce2;
-    --body-hrv: #00b894;
-    --body-puls: #ec4647;
-    --body-battery: #008a17;
-    --body-readiness: #257de0;
-    --body-stress: #f47230;
-    --body-schritte: #f2a600;
-    --body-vo2: #ee7fac;
-  }
-}
-
 .body-karte {
-  background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 12px;
+  margin: 36px 0 0;
 }
 
 /* Überschrift mit Piktogramm davor (auf „Heute“ und in „Body“) */
@@ -1851,59 +2500,75 @@ button.heute-zeile:active {
 .ampel-rot { --ampel: var(--ampel-rot); }
 
 .body-heute {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 12px;
-  align-items: center;
+  margin: 8px 0 34px;
 }
 
-.body-ampel {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--ampel, var(--text-leise));
-  background: color-mix(in srgb, var(--ampel, var(--text-leise)) 16%, transparent);
+.body-heute .tagesform {
+  gap: 16px;
 }
 
-.body-ampel .symbol {
-  width: 20px;
-  height: 20px;
-  stroke-width: 2.2;
+.body-heute .tagesform-zeichen {
+  width: 52px;
+  height: 52px;
 }
 
-.body-heute strong {
+.body-heute .tagesform-zeichen .symbol {
+  width: 26px;
+  height: 26px;
+}
+
+.body-heute .tagesform-text {
   font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
 }
 
-.body-heute ul {
-  grid-column: 1 / -1;
+.body-heute .tagesform-text strong:not(.lang) {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+/* Hinweise: die Zeichen stehen unter der Ampel, die Sätze unter der Überschrift */
+.body-hinweise {
   list-style: none;
+  margin: 22px 0 0;
   padding: 0;
-  margin: 12px 0 0;
-  color: var(--text-leise);
-  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.body-heute ul:empty {
+.body-hinweise:empty {
   display: none;
 }
 
-.body-heute li {
-  padding: 8px 0;
-  border-top: 1px solid var(--rand);
+.body-hinweise li {
+  display: flex;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d6d6da;
 }
 
-.body-heute li:last-child {
-  padding-bottom: 0;
+.hinweis-zeichen {
+  flex: none;
+  width: 52px;
+  height: 1.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Auf „Heute“ trägt der Body-Kasten die Ampelfarbe im Symbol */
-.heute-karte[class*="ampel-"] .heute-zeile > .symbol {
-  color: var(--ampel, var(--text-leise));
+.hinweis-zeichen .symbol {
+  width: 20px;
+  height: 20px;
+}
+
+/* ohne passende Kennzahl: ein kleiner Punkt */
+.hinweis-zeichen:empty::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-leise);
 }
 
 .body-zeitraum {
@@ -1929,9 +2594,9 @@ button.heute-zeile:active {
   text-align: left;
   min-width: 0;
   background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: 18px;
-  padding: 14px 12px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 22px;
+  padding: 16px 16px 12px;
   min-height: 124px;
   color: var(--text);
 }
@@ -2011,7 +2676,7 @@ button.body-kachel {
 }
 
 .body-klappe .body-karte {
-  margin: 10px 0 0;
+  margin: 20px 0 24px;
 }
 
 .body-mini {
@@ -2058,7 +2723,7 @@ button.body-kachel {
 }
 
 .body-punkt {
-  stroke: var(--flaeche);
+  stroke: var(--hintergrund);
   stroke-width: 2;
 }
 
@@ -2097,13 +2762,8 @@ button.body-kachel {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 7px 0;
-  border-top: 1px solid var(--rand);
-  font-size: 14px;
-}
-
-.body-zeile:first-of-type {
-  border-top: none;
+  padding: 8px 0;
+  font-size: 15px;
 }
 
 .body-zeile span {
@@ -2123,16 +2783,13 @@ button.body-kachel {
 /* Kästen auf „Heute“, die man antippen kann (z. B. Body) */
 /* Affirmationen im Tagebuch: aufklappbarer Kasten oben */
 #affirmationen {
-  background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  margin-bottom: 20px;
+  margin: 12px 0 0;
 }
 
 #affirmationen > summary {
-  font-size: 17px;
-  font-weight: 500;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 #affirmationen-status {
@@ -2658,8 +3315,7 @@ html::-webkit-scrollbar,
 /* ===== Startkarte bei leerem Bereich (Gym-Plan, Habits) ===== */
 .start-karte {
   background: var(--flaeche);
-  border: 1px solid var(--rand);
-  border-radius: 18px;
+  border-radius: 22px;
   padding: 24px 20px;
   text-align: center;
 }
@@ -2684,7 +3340,6 @@ html::-webkit-scrollbar,
   color: var(--akzent-text);
   font-weight: 600;
   border: none;
-  border-radius: var(--radius);
   padding: 14px;
   font-size: 16px;
 }
@@ -2928,20 +3583,26 @@ html::-webkit-scrollbar,
   position: fixed;
   inset: 0;
   z-index: 1000;                 /* über allem, auch über Einstellungen und Meldungen */
-  display: grid;
-  place-items: center;
-  color: var(--text);            /* das Logo (currentColor) folgt dem hellen/dunklen Modus */
+  color: #ffffff;                /* das Logo (currentColor) */
   touch-action: none;
   contain: layout paint style;   /* die Animation darf den Rest der Seite nicht mit neu berechnen lassen */
 }
 
-/* Der Hintergrund ist eine eigene Ebene, damit er beim Aufstieg allein ausblenden kann (--splash-hg: 1 → 0) */
+/* Der Hintergrund ist eine eigene Ebene, damit er beim Flug in die Sonne allein ausblenden kann (--splash-hg: 1 → 0) */
 #splash::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--hintergrund);
+  background: #0d0d10;
   opacity: var(--splash-hg, 1);
+}
+
+/* Bühne: bildschirmgroß, das Zeichen in der Mitte. splash.js schneidet sie an der Hügellinie ab. */
+#splash-buehne {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
 
 #splash svg {
@@ -2954,16 +3615,17 @@ html::-webkit-scrollbar,
 
 /* ===== Demo-Modus (demo.js) ===== */
 #demo-banner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 0 0 16px;
-  padding: 12px 56px 12px 14px;   /* rechts Platz fürs Zahnrad */
-  border: 1px solid var(--rand-stark);
-  border-radius: var(--radius);
-  background: var(--flaeche);
-  font-size: 14px;
+  position: relative;
+  z-index: 5;                      /* liegt über dem Himmel, der beim Überziehen nach oben wächst */
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 10px) var(--seitenrand) 12px;
+  border-bottom: 1px solid var(--rand);
+  background: var(--hintergrund);
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -2971,19 +3633,24 @@ html::-webkit-scrollbar,
   font-size: 15px;
 }
 
+#demo-banner span {
+  grid-column: 1 / -1;
+}
+
 #demo-banner .demo-klein {
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 #demo-banner .demo-beenden {
-  margin-top: 6px;
-  padding: 7px 14px;
+  grid-row: 1;
+  grid-column: 2;
+  padding: 6px 14px;
   border: 1px solid var(--rand-stark);
   border-radius: 999px;
   background: none;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -3004,4 +3671,42 @@ html.demo .spotify-knopf {
 .demo-hinweis {
   margin: 12px 4px 0;
   font-size: 13px;
+}
+
+
+/* ===== Block „Einrichten“ auf Heute (app.js, einrichtungKarte): gleicher Stil wie „Auf einen Blick“ ===== */
+.einricht-zeile {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.einricht-zeile:active {
+  opacity: 0.6;
+}
+
+.einricht-bild {
+  display: flex;
+  flex: none;
+  width: 24px;
+  color: var(--text-leise);
+}
+
+.einricht-bild .symbol {
+  width: 22px;
+  height: 22px;
+}
+
+.einrichten .info-kopf {
+  color: var(--text);
+}
+
+/* Symbol für „Rundgang ansehen“ und „Demo ansehen“: Kreis mit i (vorher fehlte es, dann war es ein ausgefülltes Quadrat) */
+#rundgang-knopf,
+#demo-knopf {
+  --knopf-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
 }

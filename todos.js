@@ -5,7 +5,7 @@
 //
 // Diese Datei lädt VOR app.js. Hier stehen nur Funktionen und Event-Listener, die erst bei
 // einem Tipp laufen. Beim Laden der Seite darf sie noch nichts aus app.js aufrufen (laden,
-// speichern, heuteZeile …): app.js ist dann noch gar nicht da.
+// speichern, heute …): app.js ist dann noch gar nicht da.
 
 function ladeTodos() {
   return laden("todo-liste", []);
@@ -13,6 +13,7 @@ function ladeTodos() {
 
 function speichereTodos(liste) {
   speichern("todo-liste", liste);
+  if (typeof merkeTodoTag === "function") merkeTodoTag();   // fürs Wochenbild auf „Heute“ (heute.js)
 }
 
 // ---------------------------------------------------------------------------------
@@ -21,21 +22,10 @@ function speichereTodos(liste) {
 //   zurückgeben, z. B. { erledigt: 2, gesamt: 5 }.
 //   Tipps: ladeTodos() gibt dir die Liste. Jedes To-do hat ein Feld "erledigt" (true/false).
 //   Mit liste.filter(function (t) { return … }).length kannst du Treffer zählen.
-//   Solange hier nur die 0 steht, zeigt „Heute“ keine To-do-Zeile.
+//   (Die neue „Heute“-Seite braucht sie nicht mehr; sie bleibt als Übung stehen.)
 // ---------------------------------------------------------------------------------
 function todoStand() {
   return { erledigt: 0, gesamt: 0 };
-}
-
-// Die Zeile für „Heute“: „To-dos 2 von 5“. Bei leerer Liste gibt es keine Zeile.
-function todoZeile() {
-  const stand = todoStand();
-  if (stand.gesamt === 0) return null;
-  return heuteZeile({
-    bild: "liste", name: "To-dos",
-    wert: stand.erledigt + " von " + stand.gesamt,
-    fertig: stand.erledigt === stand.gesamt, bereich: "todos"
-  });
 }
 
 // Offene zuerst, Erledigte darunter (die gespeicherte Reihenfolge der Offenen bleibt)
@@ -110,6 +100,8 @@ function zeigeTodos() {
   document.getElementById("todo-start").classList.toggle("versteckt", !leer);
   document.getElementById("todo-bearbeiten-knopf").classList.toggle("versteckt", leer);
   document.getElementById("todo-aufraeumen").classList.toggle("versteckt", !hatErledigte);
+  const offen = alle.filter(function (t) { return !t.erledigt; }).length;
+  document.getElementById("todo-stand").textContent = leer ? "" : offen === 0 ? "Alles erledigt" : offen + " offen";
 
   // Zeilen, die ihren Platz gewechselt haben, gleiten von der alten Stelle herüber
   for (const zeile of liste.querySelectorAll("li[data-id]")) {

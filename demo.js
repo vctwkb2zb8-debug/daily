@@ -176,6 +176,8 @@
       "# Abends\nIch darf stolz auf mich sein.\nMorgen ist ein neuer Tag.";
 
     // To-dos
+    // Tage, an denen alle To-dos erledigt waren (fürs Wochenbild auf „Heute“)
+    daten["todo-tage"] = { [tagText(1)]: "x", [tagText(3)]: "x", [tagText(4)]: "x" };
     daten["todo-liste"] = [
       { id: "t1", text: "Geschenk für Mia besorgen", erledigt: false },
       { id: "t2", text: "Steuerunterlagen sortieren", erledigt: false },
@@ -396,8 +398,8 @@
     if (!gym || gym.querySelector(".demo-hinweis")) return;
     const ueberschrift = gym.querySelector("h2");
     if (!ueberschrift) return;
-    // Die Überschrift steht in einer Zeile mit dem Spotify-Knopf: der Hinweis kommt unter diese Zeile
-    const zeile = ueberschrift.closest(".kopfzeile") || ueberschrift;
+    // Die Überschrift steht im Kopf mit der kleinen Landschaft: der Hinweis kommt unter diesen Kopf
+    const zeile = ueberschrift.closest("header") || ueberschrift;
     zeile.after(hinweis("Beispieltrainings. In meiner persönlichen Version mit Garmin verbunden."));
   }
 
@@ -414,6 +416,7 @@
       };
     }
     umhuelle("zeigeHeute", ergaenzeHeute);
+    umhuelle("zeigeInfos", ergaenzeHeute);   // nach einem Haken baut zeigeInfos den Bereich allein neu auf
     umhuelle("zeigeBody", ergaenzeBody);
     umhuelle("zeigeGym", ergaenzeGym);
     // Was gerade zu sehen ist, sofort ergänzen

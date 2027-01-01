@@ -541,10 +541,6 @@ zeigeHabits();
 // Die Listen können beliebig lang sein: Mit „+“ kommt ein weiteres Feld dazu.
 // (Ältere Einträge mit je drei Feldern funktionieren unverändert weiter.)
 
-// Mindestens so viele Einträge bei „Was ich für mich getan habe“, damit der Kasten
-// auf der Startseite grün wird. Die Dankbarkeits-Einträge sind ein Zusatz.
-const TAGEBUCH_MIN_GELEISTET = 2;
-
 // Ein leerer Tag: je ein leeres Feld
 function leererTagebuchTag() {
   return { dankbar: [""], fuerMich: [""] };
@@ -1933,8 +1929,8 @@ const KAESTEN = [
   { id: "training", name: "Training", reiter: "gym" },
   { id: "tagebuch", name: "Tagebuch", reiter: "tagebuch" },
   { id: "sport", name: "Sport diese Woche", reiter: "habits" },
-  { id: "schlaf", name: "Schlafenszeit (ab 17 Uhr)", reiter: null },
-  { id: "wochenrueckblick", name: "Wochenrückblick", reiter: null }
+  { id: "schlaf", name: "Schlafenszeit (Abend)", reiter: null },
+  { id: "wochenrueckblick", name: "Deine Woche", reiter: null }   // die id bleibt: gespeicherte Schalter gelten weiter
 ];
 
 function ladeEinstellungen() {
@@ -2054,6 +2050,7 @@ function zeigeEinstellungen() {
   const e = ladeEinstellungen();
   zeigeAppVersion();
   zeigeBackupStand();
+  document.getElementById("backup-erinnerung").textContent = backupErinnerung();
 
   // Bereiche
   const reiterListe = document.getElementById("einstellungen-reiter");
@@ -2412,68 +2409,6 @@ function mailApp() {
   return laden("einstellungen", {}).mailApp === "google" ? "google" : "apple";
 }
 
-// Eine Karte auf „Heute“ mit einer oder mehreren Zeilen
-function heuteKarte(zeilen) {
-  const karte = document.createElement("div");
-  karte.className = "heute-karte";
-  karte.append(...zeilen);
-  return karte;
-}
-
-// Eine Zeile: links das Piktogramm, in der Mitte der Text, rechts Wert und Status.
-// Angaben (außer bild und name darf alles fehlen):
-//   label = kleine Zeile darüber, unter = kleine Zeilen darunter, wert = Text rechts
-//   fertig = true (Haken) oder false (offener Ring)
-//   bereich = Tipp öffnet diesen Reiter, adresse = Tipp öffnet eine andere App,
-//   antippen = Funktion, die beim Tipp läuft
-// Rechts: Ring = offen, Kreis mit Haken = erledigt.
-function heuteZeile(angaben) {
-  const zeile = document.createElement(angaben.adresse ? "a" : angaben.bereich || angaben.antippen ? "button" : "div");
-  zeile.className = "heute-zeile";
-
-  const mitte = document.createElement("span");
-  mitte.className = "zeile-text";
-  const teile = [[angaben.label, "zeile-klein"], [angaben.name, "zeile-name"]];
-  for (const unter of angaben.unter || []) teile.push([unter, "zeile-klein"]);
-  for (const [text, klasse] of teile) {
-    if (!text) continue;
-    const stueck = document.createElement("span");
-    stueck.className = klasse;
-    stueck.textContent = text;
-    mitte.append(stueck);
-  }
-  zeile.append(symbol(angaben.bild), mitte);
-
-  if (angaben.wert) {
-    const wert = document.createElement("span");
-    wert.className = "zeile-wert";
-    wert.textContent = angaben.wert;
-    zeile.append(wert);
-  }
-  if (angaben.fertig !== undefined) {
-    zeile.classList.toggle("fertig", angaben.fertig);
-    const status = document.createElement("span");
-    status.className = "status";
-    status.setAttribute("role", "img");
-    status.setAttribute("aria-label", angaben.fertig ? "erledigt" : "offen");
-    if (angaben.fertig) status.append(symbol("haken"));
-    zeile.append(status);
-  }
-  if (angaben.adresse) {
-    zeile.href = angaben.adresse;
-    const pfeil = symbol("extern");
-    pfeil.classList.add("zeile-pfeil");
-    zeile.append(pfeil);
-  }
-  if (angaben.bereich) {
-    zeile.addEventListener("click", function () {
-      zeigeBereich(angaben.bereich);
-    });
-  }
-  if (angaben.antippen) zeile.addEventListener("click", angaben.antippen);
-  return zeile;
-}
-
 // --- Hilfen für Wochen ---
 
 // Wochentag als Zahl: Montag = 0 … Sonntag = 6
@@ -2484,15 +2419,6 @@ function wochentag(datum) {
 // Der Montag der Woche, in der das Datum liegt
 function montagVon(datum) {
   return verschiebeTag(datum, -wochentag(datum));
-}
-
-// Kalenderwoche nach deutscher Zählung (ISO): Woche 1 enthält den ersten Donnerstag des Jahres
-function kalenderwoche(datum) {
-  const donnerstag = new Date(verschiebeTag(montagVon(datum), 3) + "T00:00");
-  const jahresanfang = new Date(donnerstag.getFullYear(), 0, 1);
-  // Erst auf ganze Tage runden (wegen Sommerzeit fehlt sonst eine Stunde), dann Wochen zählen
-  const tage = Math.round((donnerstag - jahresanfang) / 86400000);
-  return Math.floor(tage / 7) + 1;
 }
 
 // Wie oft wurde ein Habit von „von“ bis „bis“ (je einschließlich) voll erledigt (x)?
@@ -2548,66 +2474,8 @@ function sportStand(montag, bis) {
   });
 }
 
-// An wie vielen Tagen dieser Woche war Kraft? Gym-Eintrag oder Häkchen beim Habit zählen.
-function kraftTageDieseWoche() {
-  const alleTage = laden("habits-tage", {});
-  let anzahl = 0;
-  for (let datum = montagVon(heute()); datum <= heute(); datum = verschiebeTag(datum, 1)) {
-    if (gymTrainiert(datum) || (alleTage[datum] && alleTage[datum].krafttraining === "x")) anzahl++;
-  }
-  return anzahl;
-}
-
-function tageText(anzahl) {
-  return anzahl + (anzahl === 1 ? " Tag" : " Tage") + " übrig";
-}
-
-// Zeile „Diese Woche“. ohneKraft: Kraft steht dann schon in der Gym-Zeile.
-function sportZeile(ohneKraft) {
-  const stand = sportStand(montagVon(heute()), heute()).filter(function (z) {
-    return !(ohneKraft && z.id === "krafttraining");
-  });
-  if (stand.length === 0) {
-    if (sportZieleGesetzt()) return null;
-    // Noch keine Sportziele: kein Standardwert, sondern der Weg zur Einstellung
-    return heuteZeile({
-      bild: "laufen", label: "Diese Woche", name: "Sportziele festlegen",
-      unter: ["Wie oft du pro Woche Sport machen willst"],
-      antippen: oeffneStartseitenEinstellungen
-    });
-  }
-  const tageUebrig = 7 - wochentag(heute()); // heute mitgezählt, bis Sonntag
-
-  const unter = [];
-  // Gelaufene Kilometer dieser Woche laut Strava (aus dem neuesten Mail-Code)
-  const code = neuesterAppCode();
-  if (code && code.strava) {
-    const km = code.strava
-      .filter(function (e) { return e.typ === "laufen" && e.datum >= montagVon(heute()); })
-      .reduce(function (summe, e) { return summe + (e.km || 0); }, 0);
-    if (km > 0) unter.push(deutscheZahl(Math.round(km * 10) / 10) + " km gelaufen (Strava)");
-  }
-  for (const z of stand) {
-    const offen = z.soll - z.ist;
-    if (offen > 0 && offen >= tageUebrig) {
-      unter.push("Wird knapp: noch " + offen + "× " + z.name + ", " + tageText(tageUebrig));
-    }
-  }
-
-  const geschafft = stand.every(function (z) { return z.ist >= z.soll; });
-  return heuteZeile({
-    bild: "laufen",
-    label: "Diese Woche",
-    name: stand.map(function (z) { return z.name + " " + z.ist + "/" + z.soll; }).join(" · "),
-    unter: unter,
-    fertig: geschafft ? true : undefined,
-    bereich: "habits"
-  });
-}
-
-
 // --- Schlafenszeit ---
-// Licht aus = Wecker − 8 Stunden, auf 15 Minuten gerundet. Wird ab 17 Uhr angezeigt.
+// Licht aus = Wecker − 8 Stunden, auf 15 Minuten gerundet. Steht abends auf „Heute“ (heute.js).
 function lichtAus(wecker) {
   const teile = wecker.split(":");
   let minuten = Number(teile[0]) * 60 + Number(teile[1]) - 8 * 60;
@@ -2615,180 +2483,6 @@ function lichtAus(wecker) {
   minuten = (minuten + 24 * 60) % (24 * 60); // über Mitternacht zurückrechnen
   return String(Math.floor(minuten / 60)).padStart(2, "0") + ":" + String(minuten % 60).padStart(2, "0");
 }
-
-function schlafZeile() {
-  if (new Date().getHours() < 17) return null;
-  const wecker = laden("wecker", "");
-  const zeile = heuteZeile(wecker
-    ? { bild: "mond", label: "Schlafenszeit", name: "Licht aus um ca. " + lichtAus(wecker) }
-    : { bild: "mond", label: "Schlafenszeit", name: "Weckzeit festlegen",
-        unter: ["Daraus rechnet die App deine Schlafenszeit"] });
-
-  const weckerFeld = document.createElement("input");
-  weckerFeld.type = "time";
-  weckerFeld.value = wecker;
-  weckerFeld.addEventListener("change", function () {
-    if (weckerFeld.value) {
-      speichern("wecker", weckerFeld.value);
-      zeigeHeute();
-    }
-  });
-  const beschriftung = document.createElement("label");
-  beschriftung.className = "zeile-klein";
-  beschriftung.append("Wecker ", weckerFeld);
-  zeile.querySelector(".zeile-text").append(beschriftung);
-  return zeile;
-}
-
-
-// --- Wochenrückblick ---
-let rueckblickMontag = montagVon(heute());
-
-function zeigeWochenrueckblick() {
-  const inhalt = document.getElementById("wochenrueckblick-inhalt");
-  inhalt.innerHTML = "";
-  const montag = rueckblickMontag;
-  const sonntag = verschiebeTag(montag, 6);
-  const bis = sonntag < heute() ? sonntag : heute(); // laufende Woche nur bis heute
-  const vorbei = sonntag <= heute();                 // ab Sonntag gilt die Woche als „abgeschlossen“
-
-  // Kopfzeile: ‹ KW 42 · 12.10.–18.10. ›
-  const kurz = function (d) { return d.slice(8, 10) + "." + d.slice(5, 7) + "."; };
-  document.getElementById("woche-anzeige").textContent =
-    "KW " + kalenderwoche(montag) + " · " + kurz(montag) + "–" + kurz(sonntag);
-  document.getElementById("woche-vor").disabled = montag === montagVon(heute());
-
-  // Sportziele
-  const sportTitel = document.createElement("h3");
-  sportTitel.textContent = "Sportziele";
-  const sport = sportStand(montag, bis).map(function (z) {
-    const zustand = z.ist >= z.soll ? "erfüllt" : (vorbei ? "verfehlt" : "offen");
-    return z.name + ": " + z.ist + "/" + z.soll + " – " + zustand;
-  });
-  if (sport.length === 0 && !sportZieleGesetzt() && !gymZielGesetzt()) {
-    sport.push("Noch keine Sportziele festgelegt (Einstellungen → Startseite)");
-  }
-  inhalt.append(sportTitel, eintragsListe(sport.concat(sportKmZeilen(montag, bis))));
-
-  // Gesundheit: Ø Schlaf, HRV, Ruhepuls gegenüber der Vorwoche
-  const koerper = koerperWocheZeilen(montag, bis);
-  if (koerper.length > 0) {
-    const koerperTitel = document.createElement("h3");
-    koerperTitel.textContent = "Körper";
-    inhalt.append(koerperTitel, eintragsListe(koerper));
-  }
-
-  // Happy-Rating: Durchschnitt dieser Woche und der Vorwoche
-  const happy = laden("happy", {});
-  const schnitt = function (von, bisTag) {
-    const werte = [];
-    for (let d = von; d <= bisTag; d = verschiebeTag(d, 1)) {
-      if (happy[d] !== undefined) werte.push(happy[d]);
-    }
-    if (werte.length === 0) return null;
-    const summe = werte.reduce(function (a, b) { return a + b; }, 0);
-    return Math.round(summe / werte.length * 10) / 10; // auf eine Nachkommastelle
-  };
-  const diese = schnitt(montag, bis);
-  const vorher = schnitt(verschiebeTag(montag, -7), verschiebeTag(montag, -1));
-  const happyTitel = document.createElement("h3");
-  happyTitel.textContent = "Happy-Rating";
-  const happyText = document.createElement("p");
-  happyText.textContent = diese === null
-    ? "Diese Woche noch keine Bewertung."
-    : "Durchschnitt " + deutscheZahl(diese) +
-      (vorher === null ? "" : " (Vorwoche " + deutscheZahl(vorher) + ")");
-  inhalt.append(happyTitel, happyText);
-
-  // Habits: wie oft geschafft?
-  const tageGesamt = Math.round((new Date(bis + "T00:00") - new Date(montag + "T00:00")) / 86400000) + 1;
-  const habitsTitel = document.createElement("h3");
-  habitsTitel.textContent = "Habits (" + tageGesamt + (tageGesamt === 1 ? " Tag)" : " Tage)");
-  const alleTage = laden("habits-tage", {});
-  const habitZeilen = ladeHabits().map(function (h) {
-    let halb = 0;
-    for (let d = montag; d <= bis; d = verschiebeTag(d, 1)) {
-      if (alleTage[d] && alleTage[d][h.id] === "/") halb++;
-    }
-    return h.name + ": " + zaehleHabit(h.id, montag, bis) + "/" + tageGesamt +
-      (halb > 0 ? " (+" + halb + "× ½)" : "");
-  });
-  if (habitZeilen.length === 0) habitZeilen.push("Noch keine Habits angelegt");
-  inhalt.append(habitsTitel, eintragsListe(habitZeilen));
-
-  // Reflexion: pro Woche gespeichert
-  const reflexionTitel = document.createElement("h3");
-  reflexionTitel.textContent = "Was behalte ich bei? Was ändere ich?";
-  const feld = document.createElement("textarea");
-  feld.rows = 4;
-  feld.value = laden("wochen-reflexion", {})[montag] || "";
-  feld.addEventListener("input", function () {
-    const alle = laden("wochen-reflexion", {});
-    alle[montag] = feld.value;
-    speichern("wochen-reflexion", alle);
-  });
-  inhalt.append(reflexionTitel, feld);
-}
-
-// Kilometer dieser Woche und der Vorwoche, dazu die längste Einheit (Strava und Garmin abgeglichen)
-function sportKmZeilen(montag, bis) {
-  const code = neuesterAppCode();
-  const auto = laden("mail-daten", {}).auto;
-  // Die automatische Datei kennt auch die Vorwoche, darum bevorzugt
-  const einheiten = (auto && auto.strava) || (code && code.strava) || [];
-  const inWoche = function (von, bisTag) {
-    return einheiten.filter(function (e) { return e.datum >= von && e.datum <= bisTag; });
-  };
-  const diese = inWoche(montag, bis);
-  const vorher = inWoche(verschiebeTag(montag, -7), verschiebeTag(montag, -1));
-  if (diese.length === 0 && vorher.length === 0) return [];
-
-  const km = function (liste) {
-    return Math.round(liste.reduce(function (summe, e) { return summe + (e.km || 0); }, 0) * 10) / 10;
-  };
-  const minuten = diese.reduce(function (summe, e) { return summe + (e.minuten || 0); }, 0);
-  const zeilen = ["Gesamt: " + deutscheZahl(km(diese)) + " km · " + Math.floor(minuten / 60) + " h " + (minuten % 60) + " min" +
-    (vorher.length > 0 ? " (Vorwoche " + deutscheZahl(km(vorher)) + " km)" : "")];
-  const laengste = diese.slice().sort(function (a, b) { return (b.minuten || 0) - (a.minuten || 0); })[0];
-  if (laengste) {
-    zeilen.push("Längste Einheit: " + laengste.typ + ", " + laengste.minuten + " min" +
-      (laengste.km ? ", " + deutscheZahl(laengste.km) + " km" : "") + " (" + kurzesDatum(laengste.datum) + ")");
-  }
-  return zeilen;
-}
-
-// Wochenschnitte aus dem Garmin-Verlauf, mit Vorwoche zum Vergleich
-function koerperWocheZeilen(montag, bis) {
-  const auto = laden("mail-daten", {}).auto;
-  const verlauf = (auto && auto.verlauf) || [];
-  const schnittVon = function (feld, von, bisTag) {
-    const werte = verlauf
-      .filter(function (t) { return t.datum >= von && t.datum <= bisTag && typeof t[feld] === "number"; })
-      .map(function (t) { return t[feld]; });
-    if (werte.length === 0) return null;
-    return werte.reduce(function (a, b) { return a + b; }, 0) / werte.length;
-  };
-  const zeilen = [];
-  const felder = [["schlaf_h", "Schlaf", " h", 1], ["hrv_nacht_ms", "HRV", " ms", 0], ["ruhepuls", "Ruhepuls", "", 0]];
-  for (const [feld, name, einheit, stellen] of felder) {
-    const diese = schnittVon(feld, montag, bis);
-    if (diese === null) continue;
-    const vorher = schnittVon(feld, verschiebeTag(montag, -7), verschiebeTag(montag, -1));
-    zeilen.push("Ø " + name + " " + zahlText(diese, stellen) + einheit +
-      (vorher === null ? "" : " (Vorwoche " + zahlText(vorher, stellen) + einheit + ")"));
-  }
-  return zeilen;
-}
-
-document.getElementById("woche-zurueck").addEventListener("click", function () {
-  rueckblickMontag = verschiebeTag(rueckblickMontag, -7);
-  zeigeWochenrueckblick();
-});
-document.getElementById("woche-vor").addEventListener("click", function () {
-  rueckblickMontag = verschiebeTag(rueckblickMontag, 7);
-  zeigeWochenrueckblick();
-});
-
 
 // Welches Habit hakt eine Strava-Einheit ab?
 const STRAVA_HABIT = { laufen: "laufen", kraft: "krafttraining", schwimmen: "schwimmen" };
@@ -2824,17 +2518,7 @@ function kurzesDatum(datum) {
 
 function wetterText(wetter) {
   if (!wetter) return "";
-  return wetter.ort + ": " + wetter.min + "–" + wetter.max + " °C · Regen " + wetter.regen + " %";
-}
-
-function terminZeilen(termine) {
-  return (termine || []).map(function (t) {
-    const zeit = t.start ? t.start + (t.ende ? "–" + t.ende : "") + " " : "Ganztägig: ";
-    let warnung = "";
-    if (t.ueberschneidung) warnung = "Achtung: Überschneidung – ";
-    else if (t.knapp) warnung = "Knapp (unter 15 min bis zum nächsten): ";
-    return warnung + zeit + t.titel;
-  });
+  return wetter.ort + " " + wetter.min + "–" + wetter.max + " °C, Regen " + wetter.regen + " %";
 }
 
 // Der Mail-Code, der von heute handelt: die Morgen-Mail von heute, sonst die Abend-Mail von gestern
@@ -2855,90 +2539,14 @@ function neuesterMailCode() {
   return aktuell[0] || null;
 }
 
-// Nächster Termin (Tipp öffnet den Kalender), darunter Wichtiges und Geburtstage
-function terminKarte() {
-  const code = codeFuerHeute();
-  if (!code) {
-    return heuteKarte([heuteZeile({
-      bild: "kalender", name: KALENDER_APPS[kalenderApp()].name + " öffnen", unter: [],
-      adresse: KALENDER_APPS[kalenderApp()].adresse
-    })]);
-  }
-
-  // Was noch nicht vorbei ist; Ganztägiges ohne Uhrzeit kommt nach den Terminen mit Uhrzeit
-  const jetzt = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  const offen = (code.termine || [])
-    .filter(function (t) { return !t.start || (t.ende || t.start) >= jetzt; })
-    .sort(function (a, b) { return (a.start || "99").localeCompare(b.start || "99"); });
-
-  const unter = [];
-  if (offen[0] && offen[0].ueberschneidung) unter.push("Achtung: Überschneidung");
-  else if (offen[0] && offen[0].knapp) unter.push("Knapp: unter 15 min bis zum nächsten");
-  if (offen.length > 1) unter.push("danach " + (offen.length - 1) + (offen.length === 2 ? " weiterer" : " weitere"));
-
-  const zeilen = [heuteZeile({
-    bild: "kalender",
-    label: "Nächster Termin · Stand " + (code.art === "abend" ? "gestern Abend" : code.erstellt.slice(11, 16)),
-    name: offen[0]
-      ? (offen[0].start || "Ganztägig:") + " " + offen[0].titel
-      : "Keine Termine mehr heute",
-    unter: unter,
-    adresse: KALENDER_APPS[kalenderApp()].adresse
-  })];
-  for (const w of code.wichtig || []) {
-    zeilen.push(heuteZeile({ bild: "warnung", label: "Wichtig", name: w }));
-  }
-  for (const g of code.geburtstage || []) {
-    zeilen.push(heuteZeile({ bild: "geschenk", label: "Geburtstag " + kurzesDatum(g.datum), name: g.name }));
-  }
-  return heuteKarte(zeilen);
-}
-
-// Wem du antworten solltest (Tipp öffnet Gmail)
-function mailKarte() {
-  const code = neuesterMailCode();
-  const mails = (code && code.antwortMails) || [];
-  let name = MAIL_APPS[mailApp()].name + " öffnen";
-  if (code) name = mails.length === 0 ? "Keine Mail offen"
-    : mails.length === 1 ? "1 Mail beantworten" : mails.length + " Mails beantworten";
-  return heuteKarte([heuteZeile({
-    bild: "brief",
-    name: name,
-    unter: mails.map(function (m) { return m.von + " – " + m.betreff; }),
-    adresse: MAIL_APPS[mailApp()].adresse
-  })]);
-}
-
-// Abends: was morgen ansteht (Abend-Code, der sich auf morgen bezieht)
-function mailMorgenKarte() {
-  const code = laden("mail-daten", {}).abend;
-  if (!code || code.fuer !== verschiebeTag(heute(), 1)) return null;
-
-  const zeilen = terminZeilen(code.termine);
-  for (const g of code.geburtstage || []) {
-    zeilen.push("Geburtstag: " + g.name + " – Nachricht oder Geschenk bereit?");
-  }
-  for (const v of code.vorbereiten || []) {
-    zeilen.push("Heute Abend vorbereiten: " + v);
-  }
-  if (zeilen.length === 0) zeilen.push("Keine Termine morgen");
-
-  return heuteKarte([heuteZeile({
-    bild: "kalender",
-    label: "Morgen · Stand " + code.erstellt.slice(11, 16),
-    name: wetterText(code.wetter) || "Morgen",
-    unter: zeilen
-  })]);
-}
-
 // Alles rund um den Reiter „Body“ steht in body.js.
 
 // --- Startseite zusammenbauen ---
 
-// --- Karte „Einrichten“ auf Heute ---
+// --- Block „Einrichten“ auf Heute ---
 // Hilft beim Start: ein paar Dinge, die jeder für sich anpassen sollte. Jede Zeile bekommt einen
-// Haken, sobald sie erledigt ist. Sind alle fertig (oder wurde „Später“ getippt),
-// verschwindet die Karte.
+// Punkt, sobald sie erledigt ist. Sind alle fertig (oder wurde „Später“ getippt),
+// verschwindet der Block.
 function einrichtungKarte() {
   if (laden("einrichtung-weg", false)) return null;
 
@@ -2998,23 +2606,48 @@ function einrichtungKarte() {
   const offen = schritte.filter(function (s) { return !s.fertig; }).length;
   if (offen === 0) return null;
 
-  let karte = null;
-  const zeilen = [heuteZeile({
-    bild: "stift", label: "Einrichten",
-    name: offen === 1 ? "Noch 1 Schritt" : "Noch " + offen + " Schritte"
-  })];
-  for (const s of schritte) zeilen.push(heuteZeile(s));
-  zeilen.push(heuteZeile({
+  // Aufbau wie „Auf einen Blick“ (infos.js): kleine Kopfzeile, darunter offene Zeilen
+  const block = baue("div", "info-block einrichten");
+  const kopf = baue("span", "info-kopf");
+  kopf.append(baue("span", "", "Einrichten"),
+    baue("span", "info-stand", offen === 1 ? "Noch 1 Schritt" : "Noch " + offen + " Schritte"));
+  block.append(kopf);
+
+  // Eine antippbare Zeile: links das Piktogramm, in der Mitte Name und Zusatz, rechts Punkt (gefüllt = erledigt)
+  const zeile = function (s) {
+    const knopf = baue("button", "info-zeile einricht-zeile");
+    const bild = baue("span", "einricht-bild");
+    bild.append(symbol(s.bild));
+    const text = baue("span", "info-text", s.name);
+    for (const unter of s.unter || []) text.append(baue("span", "info-unter", unter));
+    knopf.append(bild, text);
+    if (s.fertig !== undefined) {
+      const punkte = baue("span", "info-punkte");
+      punkte.setAttribute("role", "img");
+      punkte.setAttribute("aria-label", s.fertig ? "erledigt" : "offen");
+      punkte.append(baue("span", s.fertig ? "an" : ""));
+      knopf.append(punkte);
+    }
+    knopf.addEventListener("click", s.antippen);
+    return knopf;
+  };
+  for (const s of schritte) block.append(zeile(s));
+  block.append(zeile({
     bild: "anzeige", name: "Demo ansehen",
     unter: ["14 Tage Beispieldaten, nichts wird gespeichert"],
     antippen: starteDemo
   }));
-  zeilen.push(heuteZeile({
+  block.append(zeile({
     bild: "kreuz", name: "Später",
-    antippen: function () { einrichtungSchliessen(karte); }
+    antippen: function () { einrichtungSchliessen(block); }
   }));
-  karte = heuteKarte(zeilen);
-  return karte;
+  return block;
+}
+
+// Steht oben in „Auf einen Blick“ (nach zeigeInfos, das den Bereich neu füllt)
+function zeigeEinrichten() {
+  const karte = einrichtungKarte();
+  if (karte) document.getElementById("heute-blick").prepend(karte);
 }
 
 // Demo ansehen: dieselbe App mit erfundenen Beispieldaten (demo.js). Die Adresse bekommt ?demo=1;
@@ -3029,148 +2662,25 @@ if (window.DEMO) {
   document.getElementById("demo-hinweis-text").classList.add("versteckt");
 }
 
-// „Später“: die Karte blendet aus, danach gleiten alle Karten darunter (und der Wochenrückblick)
-// von ihrem alten Platz weich nach oben. Bei „Bewegung reduzieren“ nur kurz einblenden.
-function einrichtungSchliessen(karte) {
+// „Später“: der Block blendet aus, danach baut „Heute“ ohne ihn neu auf.
+// Bei „Bewegung reduzieren“ geht es ohne Ausblenden.
+function einrichtungSchliessen(block) {
   speichern("einrichtung-weg", true);
-  if (wenigBewegung.matches || !karte.animate) {
+  if (wenigBewegung.matches || !block.animate) {
     zeigeHeute();
     return;
   }
-  const kaesten = document.getElementById("heute-kaesten");
-  const hoehe = karte.offsetHeight + 10; // 10 = Abstand unter der Karte
-  karte.animate(
+  block.animate(
     [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }],
     { duration: 180, easing: WECHSEL_KURVE, fill: "forwards" }
-  ).onfinish = function () {
-    zeigeHeute();   // baut ohne die Karte neu auf; alles rückt sofort nach oben …
-    const rutschend = Array.from(kaesten.children);
-    for (let e = kaesten.nextElementSibling; e; e = e.nextElementSibling) {
-      if (e.offsetParent !== null) rutschend.push(e);
-    }
-    // … und wird hier wieder an den alten Platz „zurückgeschoben“, um von dort sanft hochzugleiten
-    for (const e of rutschend) {
-      e.animate([{ transform: "translateY(" + hoehe + "px)" }, { transform: "none" }],
-        { duration: 380, easing: WECHSEL_KURVE });
-    }
-  };
+  ).onfinish = zeigeHeute;
 }
 
+// Oben der Tageslauf mit dem Wochenbild (heute.js), darunter „Auf einen Blick“ (infos.js)
 function zeigeHeute() {
-  const kaesten = document.getElementById("heute-kaesten");
-  kaesten.innerHTML = "";
-  const tagHabits = habitTag(heute());
-
-  // Datum, dahinter das Wetter aus der Mail
-  const code = kastenAn("mail") ? codeFuerHeute() : null;
-  const wetter = code && code.wetter;
-  document.getElementById("heute-datum").textContent = wetter
-    ? kurzesDatum(heute()) + " · " + wetter.min + "–" + wetter.max + " °C · Regen " + wetter.regen + " %"
-    : langesDatum(heute());
-
-  // 0. Zum Start: Karte „Einrichten“ (verschwindet, wenn alles erledigt ist)
-  const einrichten = einrichtungKarte();
-  if (einrichten) kaesten.append(einrichten);
-
-  // 1. Die Aufgaben von heute: eine Karte, eine Zeile je Sache
-  const aufgaben = [];
-
-  if (kastenAn("affirmationen")) aufgaben.push(heuteZeile({
-    bild: "sonne", name: "Affirmationen",
-    fertig: tagHabits["affirmationen"] === "x", bereich: "tagebuch"
-  }));
-
-  // Habits: erledigt, sobald die Mindestanforderungen erfüllt sind (ohne welche zählen alle)
-  const habits = ladeHabits();
-  const mindestIds = ladeEinstellungen().mindest;
-  const mindest = habits.filter(function (h) { return mindestIds.includes(h.id); });
-  const gezaehlt = mindest.length ? mindest : habits;
-  const erledigt = gezaehlt.filter(function (h) { return tagHabits[h.id] === "x"; }).length;
-  if (kastenAn("habits")) aufgaben.push(habits.length === 0
-    ? heuteZeile({ bild: "habits", name: "Habits einrichten", unter: ["Noch keine Habits angelegt"], bereich: "habits" })
-    : heuteZeile({
-        bild: "habits", name: "Habits",
-        wert: erledigt + " von " + gezaehlt.length,
-        fertig: erledigt === gezaehlt.length, bereich: "habits"
-      }));
-
-  // To-dos: eine Zeile „x von y“, solange es welche gibt (todos.js)
-  const todos = todoZeile();
-  if (kastenAn("todos") && todos) aufgaben.push(todos);
-
-  // Gym: wenn heute trainiert wurde, oder wenn das Wochenziel noch nicht erreicht ist
-  const kraftTage = kraftTageDieseWoche();
-  const trainiert = gymTrainiert(heute());
-  const gymLeer = gymPlanLeer(ladeGymPlan());
-  const ohneZiel = !gymZielGesetzt();
-  const gymZeigen = kastenAn("training") && (gymLeer || ohneZiel || trainiert || kraftTage < gymProWoche());
-  if (gymZeigen && gymLeer) {
-    aufgaben.push(heuteZeile({
-      bild: "hantel", name: "Gym einrichten",
-      unter: ["Noch kein Plan angelegt"], bereich: "gym"
-    }));
-  } else if (gymZeigen && ohneZiel) {
-    // Plan da, aber noch kein Wochenziel: keine Zahlen, dafür der Weg zur Einstellung
-    aufgaben.push(heuteZeile({
-      bild: "hantel",
-      name: gymName(ladeGymPlan(), gymEinheit(heute())),
-      unter: ["Wochenziel in den Einstellungen festlegen"],
-      fertig: trainiert, antippen: oeffneGymEinstellungen
-    }));
-  } else if (gymZeigen) {
-    const offen = gymProWoche() - kraftTage;
-    const tageUebrig = 7 - wochentag(heute());
-    aufgaben.push(heuteZeile({
-      bild: "hantel",
-      name: gymName(ladeGymPlan(), gymEinheit(heute())),
-      unter: !trainiert && offen >= tageUebrig
-        ? ["Wird knapp: noch " + offen + "×, " + tageText(tageUebrig)]
-        : [trainiert ? "Heute trainiert · Training diese Woche" : (gymSplit() > 1 ? "Als Nächstes dran · Training diese Woche" : "Training diese Woche")],
-      wert: kraftTage + " von " + gymProWoche(),
-      fertig: trainiert, bereich: "gym"
-    }));
-  }
-
-  // Tagebuch: erledigt, sobald bei „geleistet“ mindestens 2 Einträge stehen (Dankbar = Zusatz)
-  const tag = laden("tagebuch", {})[heute()] || leererTagebuchTag();
-  const geleistet = (tag.fuerMich || []).filter(function (z) { return z.trim() !== ""; }).length;
-  if (kastenAn("tagebuch")) aufgaben.push(heuteZeile({
-    bild: "buch", name: "Tagebuch",
-    wert: geleistet + " von " + TAGEBUCH_MIN_GELEISTET,
-    fertig: geleistet >= TAGEBUCH_MIN_GELEISTET, bereich: "tagebuch"
-  }));
-
-  if (aufgaben.length) kaesten.append(heuteKarte(aufgaben));
-
-  const backup = backupZeile();
-  if (backup) kaesten.append(heuteKarte([backup]));
-
-  // 2. Nächster Termin und offene Mails
-  if (kastenAn("mail")) kaesten.append(terminKarte(), mailKarte());
-
-  // 3. Sport diese Woche
-  const sport = kastenAn("sport") ? sportZeile(gymZeigen) : null;
-  if (sport) kaesten.append(heuteKarte([sport]));
-
-  // 4. Gesundheitsdaten (Body)
-  const koerper = koerperKasten();
-  if (koerper && kastenAn("koerper")) kaesten.append(koerper);
-
-  // 5. Abends: was morgen ansteht
-  const morgen = mailMorgenKarte();
-  if (morgen && kastenAn("mail")) kaesten.append(morgen);
-
-  // 6. Schlafenszeit (ab 17 Uhr)
-  const schlaf = schlafZeile();
-  if (schlaf && kastenAn("schlaf")) kaesten.append(heuteKarte([schlaf]));
-
-  // 7. Wochenrückblick: immer die aktuelle Woche; sonntags automatisch aufgeklappt
-  document.getElementById("wochenrueckblick").classList.toggle("versteckt", !kastenAn("wochenrueckblick"));
-  rueckblickMontag = montagVon(heute());
-  if (wochentag(heute()) === 6) {
-    document.getElementById("wochenrueckblick").open = true;
-  }
-  zeigeWochenrueckblick();
+  zeigeTageslauf();
+  zeigeInfos();
+  zeigeEinrichten();
 }
 
 
@@ -3187,7 +2697,7 @@ const BACKUP_SCHLUESSEL = [
   "checkliste-punkte", "habits-tage", "happy", "mindest-habits", "sport-ziele",
   "tagebuch", "affirmationen-text", "wochen-reflexion",
   "todo-liste", "gym-plan", "gym", "gym-start", "gym-review-ok",
-  "einstellungen", "wecker", "name", "mail-daten", "todos",
+  "einstellungen", "wecker", "name", "mail-daten", "todos", "todo-tage",
   // kleine Merker, damit einmalige Umstellungen nach dem Einspielen nicht erneut laufen
   "tagebuch-bereinigt", "einrichtung-weg", "rundgang-gesehen"
 ];
@@ -3229,22 +2739,14 @@ function zeigeBackupStand() {
   document.getElementById("backup-stand").textContent = text;
 }
 
-// Zeile auf „Heute“: nach 14 Tagen ohne Backup (oder wenn es noch nie eines gab,
-// obwohl schon eine Woche Einträge da ist). Ein Tipp speichert gleich.
-function backupZeile() {
+// Erinnerung im Menü der Einstellungen (neben „Daten“): nach 14 Tagen ohne Backup, oder wenn es
+// noch nie eines gab, obwohl schon eine Woche Einträge da ist. Sonst leer.
+function backupErinnerung() {
   const tage = tageSeitBackup();
   const eintraege = Math.max(Object.keys(laden("habits-tage", {})).length,
     Object.keys(laden("tagebuch", {})).length);
-  if (tage === null ? eintraege < 7 : tage < 14) return null;
-  return heuteZeile({
-    bild: "daten",
-    label: "Daten sichern",
-    name: tage === null ? "Noch kein Backup vermerkt" : "Letztes Backup " + vorTagen(tage),
-    unter: ["Tippen und in „Dateien“ speichern"],
-    antippen: function () {
-      document.getElementById("backup-speichern").click();
-    }
-  });
+  if (tage === null) return eintraege < 7 ? "" : "Noch kein Backup";
+  return tage < 14 ? "" : "Backup " + vorTagen(tage);
 }
 
 // Packt alle Einträge in ein Objekt: { app, format, erstellt, daten: { schluessel: wert } }
@@ -3348,7 +2850,7 @@ document.getElementById("backup-datei").addEventListener("change", function (ere
 
 // ===== App-Version und Aktualisieren =====
 // Bei jeder Änderung die Nummer hier UND in service-worker.js (LAGER) erhöhen.
-const APP_VERSION = "v20";
+const APP_VERSION = "v21";
 
 // Zeigt die laufende Version und – wenn du online bist – die neueste im Netz.
 // Während der Abfrage steht ein Platzhalter da (bewegung.js).
@@ -3378,7 +2880,7 @@ const aktualisierenBalken = fortschrittsKnopf(document.getElementById("app-aktua
 document.getElementById("app-aktualisieren").addEventListener("click", function () {
   if (aktualisierenBalken.laeuft) return; // Doppelklicks gesperrt
   const meldung = document.getElementById("app-aktualisieren-meldung");
-  const dateien = ["index.html", "style.css", "demo.js", "splash.js", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "todos.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
+  const dateien = ["index.html", "style.css", "demo.js", "splash.js", "bewegung.js", "klimmzug.js", "symbole.js", "body.js", "gymvorlagen.js", "todos.js", "heute.js", "infos.js", "app.js", "rundgang.js", "service-worker.js", "manifest.json"];
   const schritte = dateien.length + 2; // + Service Worker abmelden + Lager leeren
   let erledigt = 0;
   let abgebrochen = false; // Nachzügler eines gescheiterten Versuchs dürfen nichts mehr anzeigen
@@ -3453,6 +2955,8 @@ function zeigeBereich(name) {
     .classList.toggle("versteckt", !einstellungen && name !== "heute");
   rolleEinstellungen(einstellungen);
 
+  setzeTageszeit();   // Himmelsfarbe oben, in allen Reitern gleich (heute.js)
+
   // 3. Den passenden Knopf unten hervorheben
   for (const knopf of document.querySelectorAll("nav button")) {
     knopf.classList.toggle("aktiv", knopf.dataset.bereich === name);
@@ -3484,6 +2988,7 @@ document.addEventListener("visibilitychange", function () {
     waehleTag(heute()); // zeigt Habits und Tagebuch wieder für heute
     zeigeTagebuchArchiv();
     zeigeAffirmationen();
+    vergissZeitWahl();   // Morgen, Tag oder Abend: beim Öffnen gilt wieder die Uhrzeit
     zeigeHeute();
   }
 });
